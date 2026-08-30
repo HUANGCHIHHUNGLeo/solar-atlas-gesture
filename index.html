@@ -1284,12 +1284,13 @@ const CAL_KEY='solarAtlasCal';
 const CAL_DEF={on:0.40,off:0.62,k:5.5};
 const CAL_SPAN_REF=0.85;              // 典型手的 pinch 動態範圍(推導比例常數的基準)
 const CAL_ON_R=0.29,CAL_OFF_R=0.55;   // 門檻在使用者區間內的相對位置
+const CAL_TR_MAX=0.75;                // 校正時 tipRoot 沒低於這值 = 那一輪比的是指向不是捏合,不採計
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const median=a=>{const s=[...a].sort((x,y)=>x-y);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const CAL={
   on:CAL_DEF.on,off:CAL_DEF.off,k:CAL_DEF.k,custom:false,
   running:false,need:3,reps:[],
-  obsMin:Infinity,obsMax:-Infinity,phase:'open',curMin:Infinity,openPeak:-Infinity,
+  obsMin:Infinity,obsMax:-Infinity,phase:'open',curMin:Infinity,curTR:Infinity,openPeak:-Infinity,skipped:0,
   /* 從量到的分布推門檻;span 太小(沒真的捏)就退回預設,不要拿壞資料蓋掉好預設 */
   derive(reps){
     if(!reps||reps.length<2)return null;
@@ -1313,12 +1314,15 @@ const CAL={
     return null;
   },
   save(d){try{localStorage.setItem(CAL_KEY,JSON.stringify(Object.assign({v:1,ts:Date.now()},d)))}catch(e){}},
-  begin(need){this.running=true;this.need=need||3;this.reps=[];this.obsMin=Infinity;this.obsMax=-Infinity;this.phase='open';this.curMin=Infinity;this.openPeak=-Infinity;return this},
+  begin(need){this.running=true;this.need=need||3;this.reps=[];this.obsMin=Infinity;this.obsMax=-Infinity;this.phase='open';this.curMin=Infinity;this.curTR=Infinity;this.openPeak=-Infinity;this.skipped=0;return this},
   cancel(){this.running=false},
   /* 一幀一個原始 pinch 比值。用「觀察到的區間」做相對門檻,不預設任何絕對值,
      所以對比值偏高或偏低的手都能數對次數 */
-  feed(v){
+  feed(v,tr){
     if(!this.running||!isFinite(v))return this.progress();
+    /* tr=tipRoot=d(拇指尖,食指尖)/d(拇指尖,食指根)。校正時若使用者做的是「指向」而不是捏合,
+       tr 會停在 1 以上;這種 rep 不採計,免得把指向的區間學進門檻(Leo 2026-08-30 誤觸案) */
+    if(isFinite(tr)){if(this.phase==='close'&&tr<this.curTR)this.curTR=tr}
     if(v<this.obsMin)this.obsMin=v;
     if(v>this.obsMax)this.obsMax=v;
     const span=this.obsMax-this.obsMin;
@@ -1326,12 +1330,14 @@ const CAL={
     if(span>=0.20){
       const closeT=this.obsMin+0.35*span,openT=this.obsMin+0.70*span;
       if(this.phase==='open'){
-        if(v<closeT){this.phase='close';this.curMin=v}
+        if(v<closeT){this.phase='close';this.curMin=v;this.curTR=isFinite(tr)?tr:Infinity}
       }else{
         if(v<this.curMin)this.curMin=v;
         if(v>openT){
-          this.reps.push({min:this.curMin,max:isFinite(this.openPeak)?this.openPeak:this.obsMax});
-          this.phase='open';this.openPeak=v;this.curMin=Infinity;
+          // 這一輪最靠近的一幀不是捏合手型(tipRoot 沒掉下來)= 使用者比的是指向,不採計
+          if(this.curTR>CAL_TR_MAX){this.skipped++;if(this.skipped>=this.need*2)this.running=false} // 一直不是捏合就收工退回預設,別讓進度條卡死
+          else this.reps.push({min:this.curMin,max:isFinite(this.openPeak)?this.openPeak:this.obsMax});
+          this.phase='open';this.openPeak=v;this.curMin=Infinity;this.curTR=Infinity;
           if(this.reps.length>=this.need)this.running=false;
         }
       }
@@ -1476,6 +1482,17 @@ function runLoop(landmarker){
   const BURST_TO=1.8,RATIO_DEADZONE=0.005,BURST_V=1.2;
   const RELEASE_GRACE_MS=130,INJECT=0.3,VEL_MAX=9.0;
   const POINT_EXT=1.6,POINT_CURL=1.15,DWELL_MS=420;
+  /* ===== 指向 vs 捏合互斥(Leo 2026-08-30 實機回報:「手變成手指時還是會連到太陽的縮放」)=====
+     根因(合成 landmark 實測):pinch = d(4,8)/d(0,9)。食指往鏡頭方向前伸指東西時,食指尖在
+     2D 投影上塌回食指根附近(手機端 z 常被壓平幫不上忙),拇指又自然折在手前面 → d(4,8) 變小
+     → pinch 掉到 0.33,低於 GRAB_ON 0.40 就誤判成捏合、一移動就縮放。校正後 GRAB_ON 被抬高的
+     人更容易中(0.49 也會中)。同一姿勢 ext8 只有 1.31 < POINT_EXT 1.6,所以「用 ext8 當守衛」
+     救不了——投影塌陷會同時壓垮 pinch 和 ext8。
+     改用尺度無關的比值 tipRoot = d(拇指尖,食指尖)/d(拇指尖,食指根):
+       真捏合 0.21(拇指貼食指尖,離食指根遠) · 指向 1.25~2.73(拇指靠食指根) · 張開 2.07
+     三個點一起被投影壓縮,比值不受前伸/距離影響 → 這是真正能分開兩種姿勢的特徵。 */
+  const PINCH_TR_ON=0.75,PINCH_TR_OFF=1.00;  // 進入捏合要 <0.75;抓握中比值回到 >1.00 即視為改比指向
+  const POINT_RATIO=1.6;                     // 食指明顯比中指長 = 指向(比 ext8 絕對值耐投影塌陷)
   const FIST_ON=1.2,FIST_OFF=1.5;
   const EDGE_FADE=0.15,EXIT_SPEED=1.2;
   /* 收手保護:主判定改用手部軸向 + 邊界框方向(classifyMotion,見上方 issue #2 說明)。
@@ -1523,7 +1540,9 @@ function runLoop(landmarker){
     const res=landmarker.detectForVideo(video,now);
     inferMs=inferMs*0.8+(performance.now()-t0)*0.2;
     fpsN++;if(now-fpsT>1000){fpsShow=Math.round(fpsN*1000/(now-fpsT));gfps.textContent=fpsShow;fpsN=0;fpsT=now}
-    const hands=res.landmarks||[];
+    /* 程式化驗證掛載點:__inject 有資料時用注入的 landmark 走完整條判定(headless 測試用,平常空陣列不影響) */
+    let hands=res.landmarks||[];
+    if(window.__inject&&window.__inject.length)hands=window.__inject.shift();
     const GRAB_ON=CAL.on,GRAB_OFF=CAL.off,SCALE_K=CAL.k;
     if(camBox.style.display==='block'){
       if(skel.width!==video.videoWidth){skel.width=video.videoWidth;skel.height=video.videoHeight}
@@ -1545,10 +1564,10 @@ function runLoop(landmarker){
         if(hands.length){
           const lm=hands[0];
           const pd=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y,(lm[a].z||0)-(lm[b].z||0));
-          CAL.feed(pd(4,8)/Math.max(pd(0,9),1e-6));
+          CAL.feed(pd(4,8)/Math.max(pd(0,9),1e-6),pd(4,8)/Math.max(pd(4,5),1e-6));
         }
         calRender();
-        if(!CAL.running&&CAL.reps.length>=CAL.need)finishCal();
+        if(!CAL.running)finishCal();
       }
       gtxt.textContent='CALIBRATING';gtxt.className='palm';
       return;
@@ -1577,12 +1596,13 @@ function runLoop(landmarker){
     const hinfo=hands.map(lm=>{
       const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y,(lm[a].z||0)-(lm[b].z||0));
       const palm=Math.max(d(0,9),1e-6);
-      return {pinch:d(4,8)/palm,hx:(lm[4].x+lm[8].x)/2,hy:(lm[4].y+lm[8].y)/2,
+      return {pinch:d(4,8)/palm,tipRoot:d(4,8)/Math.max(d(4,5),1e-6),
+              hx:(lm[4].x+lm[8].x)/2,hy:(lm[4].y+lm[8].y)/2,
               px:(lm[0].x+lm[5].x+lm[17].x)/3,py:(lm[0].y+lm[5].y+lm[17].y)/3,ext8:d(0,8)/palm,ext12:d(0,12)/palm,
               extAvg:(d(0,8)+d(0,12)+d(0,16)+d(0,20))/(4*palm),
               tx:lm[8].x,ty:lm[8].y};
     });
-    if(hands.length>=2&&hinfo[0].pinch<GRAB_ON&&hinfo[1].pinch<GRAB_ON&&hinfo[0].extAvg>1.35&&hinfo[1].extAvg>1.35&&!biScaling){
+    if(hands.length>=2&&hinfo[0].pinch<GRAB_ON&&hinfo[1].pinch<GRAB_ON&&hinfo[0].tipRoot<PINCH_TR_ON&&hinfo[1].tipRoot<PINCH_TR_ON&&hinfo[0].extAvg>1.35&&hinfo[1].extAvg>1.35&&!biScaling){
       biScaling=true;grabbing=palmTracking=false;dragging=true;velX=velY=0;
       biDist0=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
       biDistS=biDist0;biScale0=sphereScale;btnHover=null;btnFired=false;logEv('BI-SCALE in');stopTour();
@@ -1611,7 +1631,11 @@ function runLoop(landmarker){
     prevPinchS=pinchS;
     if(resumedFromMissing&&grabbing){lastHX=h.hx;lastHY=h.hy}
     gpinch.textContent=pinchS.toFixed(2);
-    fisted=h.extAvg<(fisted?FIST_OFF:FIST_ON)&&h.pinch<0.7&&h.ext8<1.35; // 食指伸直=指向姿勢,絕不是拳(否則指向按鈕會被誤判成 FIST)
+    /* 指向姿勢:中指收起 + 食指明顯比中指長 + 拇指靠食指根(不是捏合)。三項都是比值,食指前伸
+       造成的投影塌陷不會讓它失效——這是取代舊 ext8 絕對門檻的關鍵 */
+    const pointish=h.ext12<POINT_CURL&&h.ext8>h.ext12*POINT_RATIO&&h.tipRoot>PINCH_TR_ON;
+    fisted=h.extAvg<(fisted?FIST_OFF:FIST_ON)&&h.pinch<0.7&&h.ext8<1.35&&!pointish;
+    const GS=window.__gstate={pinch:+pinchS.toFixed(3),raw:+h.pinch.toFixed(3),ext8:+h.ext8.toFixed(3),ext12:+h.ext12.toFixed(3),tipRoot:+h.tipRoot.toFixed(3),pointish,fisted,grabbing:false,pointing:false,scale:sphereScale,GRAB_ON:+GRAB_ON.toFixed(3),GRAB_OFF:+GRAB_OFF.toFixed(3)}; // 食指伸直=指向姿勢,絕不是拳(否則指向按鈕會被誤判成 FIST)
     if(fisted){
       if(grabbing){grabbing=false;dragging=false;clearReleaseGrace()}
       palmTracking=false;hoverSince=0;tapDone=false;btnHover=null;btnFired=false;
@@ -1621,7 +1645,13 @@ function runLoop(landmarker){
       if(DEBUG)drawDbg(hinfo,0,pinchVel,dt);
       return;
     }
-    if(!grabbing&&pinchS<GRAB_ON){
+    /* 指向優先:比出指向姿勢時,即使 pinch 低於門檻也不得進入抓握 */
+    /* 只認明確的指向姿勢才中斷抓握;單看 tipRoot 變大會把「快速鬆手甩出去」(BURST)也吃掉 */
+    if(grabbing&&pointish&&h.tipRoot>PINCH_TR_OFF){
+      grabbing=false;dragging=false;clearReleaseGrace();velX=velY=0;vEX=vEY=0;
+      releaseCoolUntil=now+RELEASE_COOL_MS;intentFrames=0;logEv('GRAB→POINT');
+    }
+    if(!grabbing&&pinchS<GRAB_ON&&h.tipRoot<PINCH_TR_ON&&!pointish){
       grabbing=true;palmTracking=false;dragging=true;velX=velY=0;
       lastHX=h.hx;lastHY=h.hy;vEX=vEY=0;
       grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;intentFrames=0;btnHover=null;btnFired=false;stopTour();
@@ -1632,6 +1662,7 @@ function runLoop(landmarker){
       releasePeakVel=Math.max(releasePeakVel,pinchVel);
       if(now-releaseSince>=RELEASE_GRACE_MS)finishGrabRelease();
     }else if(grabbing)clearReleaseGrace();
+    GS.grabbing=grabbing;
     let speed=0;
     if(grabbing){
       let dx=-(h.hx-lastHX),dy=h.hy-lastHY;
@@ -1648,7 +1679,10 @@ function runLoop(landmarker){
       }
       gtxt.textContent='GRAB';gtxt.className='grab';
     }else{
-      const pointing=h.ext8>POINT_EXT&&h.ext12<POINT_CURL&&pinchS>GRAB_OFF;
+      /* 舊式:ext8>1.6 && ext12<1.15 && pinch>GRAB_OFF——食指朝鏡頭前伸時 ext8 與 pinch 一起塌陷,
+         整個指向就消失(Leo 回報的「手指變不能點」同一個根因)。改用耐投影塌陷的 pointish */
+      const pointing=pointish||(h.ext8>POINT_EXT&&h.ext12<POINT_CURL&&pinchS>GRAB_OFF);
+      GS.pointing=pointing;
       if(pointing){
         palmTracking=false;vEX=vEY=0;
         const sx=(1-h.tx)*innerWidth,sy=h.ty*innerHeight;
