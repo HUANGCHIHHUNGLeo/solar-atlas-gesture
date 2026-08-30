@@ -1,8 +1,8 @@
 # Solar Atlas — 太陽系手勢資料庫
 
-**Pinch from Saturn until the Solar System becomes a dot, then keep going — to the nearby stars, the Milky Way, and the Local Group. With your hand, in one browser tab.**
+**Pinch from Saturn until the Solar System becomes a dot, then keep going — past the nebulae inside our galaxy, out through the Local Group and the Virgo Supercluster, to the edge of the observable universe. With your hand, in one browser tab.**
 
-**捏合，把土星縮到整個太陽系變成一個點，然後繼續縮下去——鄰近恆星、銀河、本星系群。用你的手，在一個瀏覽器分頁裡。**
+**捏合，把土星縮到整個太陽系變成一個點，然後繼續縮下去——銀河系內的星雲、本星系群、室女座超星團，一路到可觀測宇宙的邊緣。用你的手，在一個瀏覽器分頁裡。**
 
 ![Solar Atlas: one continuous zoom from Saturn to the Local Group](assets/hero.gif)
 
@@ -55,19 +55,23 @@ The planets are where they actually are right now. Each frame solves Kepler's eq
 
 ## Scales / 尺度層
 
-Zooming all the way out moves up a level, so the whole thing is one continuous zoom from a moon to the Local Group.
+Zooming all the way out moves up a level, so the whole thing is one continuous zoom from a moon to the edge of the observable universe.
 
-一路縮小就會往上跳一層，從一顆衛星到本星系群是一條連續的縮放線。
+一路縮小就會往上跳一層，從一顆衛星到可觀測宇宙邊緣是一條連續的縮放線。
 
 1. **Solar System** — 8 planets with real textures, 9 major moons, 2 dwarf planets, orbit lines, auto tour
-2. **Nearby stars** — 12 stars within ~41 ly, positioned by real distance (directions are illustrative)
-3. **Exoplanet system** — fly into a star and see its confirmed planets
-4. **Milky Way** — top-down illustrative view with the Sun marked on the Orion Arm
-5. **Local Group** — the Milky Way, the Magellanic Clouds, M31 and M33
+2. **Nearby stars** — 12 stars within ~41 ly, at their true sky directions and parallax distances
+3. **Inside the Milky Way** — 16 nebulae, star clusters and Sagittarius A*, at true RA/Dec. **There are no other galaxies in here** — a galaxy is a collection of stars and the Milky Way is one, so what it holds are nebulae and clusters. Every card says so explicitly.
+4. **Milky Way** — top-down view with the Sun marked on the Orion Arm (artist impression, labelled as such — we are inside it, so no photograph can exist)
+5. **Local Group** — 23 members: the Milky Way, the Magellanic Clouds, M31, M33, and the dwarf galaxies (NGC 6822, IC 10, IC 1613, WLM, Sagittarius, Draco, Sculptor, Fornax, Leo I/II, Carina, Sextans, Phoenix, Ursa Minor, M32, M110, NGC 147, NGC 185)
+6. **Virgo / Laniakea** — 12 groups and clusters beyond the Local Group, out to the Coma Cluster
+7. **Large-scale structure** — concentric distance shells out to the comoving particle horizon, with the Sloan Great Wall, the Boötes Void and the observable-universe edge
 
-Layers 4 and 5 are explicitly labelled as illustrative: the structure is an artistic reconstruction and the marker positions are not true sky directions.
+**Exoplanet system** is a side branch off layer 2 — fly into a star and see its confirmed planets.
 
-第 4、5 層明確標示為示意圖：結構是藝術重繪，亮點位置不是真實方位。
+Layers 2, 3, 5 and 6 place objects at their **real** ICRS right ascension and declination from SIMBAD; only the radial distance is log-compressed so several orders of magnitude fit on screen, and every card says so. Layer 4 is an artist impression, labelled. Layer 7 deliberately does **not** claim sky directions — at that compression the orientation of walls and voids cannot be drawn faithfully, so it is shown as distance shells, and its cosmic-web backdrop is a procedural simulation, not an observation.
+
+第 2、3、5、6 層的天體位置是 SIMBAD 的**真實**赤經/赤緯，只有徑向距離做對數壓縮（卡片都有標）。第 4 層是標明的藝術想像圖。第 7 層刻意不宣稱方位——長城與空洞的方向在那種壓縮尺度畫不準，所以改用同心距離殼層，背景宇宙網是程序生成的模擬示意，不是觀測影像。
 
 ### Gestures / 手勢
 
@@ -304,6 +308,40 @@ Source code: **MIT**.
 | `lmc.jpg` | Large Magellanic Cloud | [ESA/NASA/JPL-Caltech/STScI (Herschel + Spitzer)](https://commons.wikimedia.org/wiki/File:Large_Magellanic_Cloud.jpg) | Public domain |
 | `smc.jpg` | Small Magellanic Cloud | [ESA/Hubble + Digitized Sky Survey 2](https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `milkyway_topdown.jpg` | Milky Way (**artist impression**) | [NASA/JPL-Caltech/ESO/R. Hurt](https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg) | Public domain |
+
+Added 2026-08-31 for the "inside the Milky Way", expanded Local Group, and supercluster layers. All 512x512, all cleared for commercial use and redistribution, and each one is credited on the object's own data card in the app:
+
+| File | Object | Source | License |
+|---|---|---|---|
+| `m42.jpg` | Orion Nebula (M42) | [NASA / ESA / M. Robberto (STScI/ESA)](https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg) | Public domain |
+| `carneb.jpg` | Carina Nebula (NGC 3372) | [ESO/T. Preibisch](https://commons.wikimedia.org/wiki/File:Carina_Nebula.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m16.jpg` | Eagle Nebula (M16) | [NASA / ESA / Hubble Heritage Team (STScI/AURA)](https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res.jpg) | Public domain |
+| `m1.jpg` | Crab Nebula (M1) | [NASA / ESA / J. Hester / A. Loll (ASU)](https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg) | Public domain |
+| `m20.jpg` | Trifid Nebula (M20) | [NASA / ESA / STScI](https://commons.wikimedia.org/wiki/File:The_Day_of_the_Trifid_Nebula.png) | Public domain |
+| `m8.jpg` | Lagoon Nebula (M8) | [NASA / ESA / STScI](https://commons.wikimedia.org/wiki/File:Lagoon_Nebula_(Visible-light_View)_(2018-21-4150).png) | Public domain |
+| `m57.jpg` | Ring Nebula (M57) | [NASA / ESA / C. R. O’Dell (Vanderbilt University)](https://commons.wikimedia.org/wiki/File:Hubble_image_of_the_Ring_Nebula_(Messier_57).jpg) | Public domain |
+| `m27.jpg` | Dumbbell Nebula (M27) | [George Jacoby, WIYN/NSF](https://commons.wikimedia.org/wiki/File:Messier27.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `helix.jpg` | Helix Nebula (NGC 7293) | [NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:The_Helix_Nebula,_NGC_7293_(noao-02179).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m45.jpg` | Pleiades (M45) | [NASA / ESA / AURA-Caltech / Palomar Observatory](https://commons.wikimedia.org/wiki/File:Pleiades_large.jpg) | Public domain |
+| `m44.jpg` | Beehive (M44) | [NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:M44,_NGC_2632_(noao-m44).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m13.jpg` | Hercules Cluster (M13) | [ESA/Hubble / NASA](https://commons.wikimedia.org/wiki/File:Heart_of_M13_Hercules_Globular_Cluster.jpg) | Public domain |
+| `m4.jpg` | Messier 4 | [ESO](https://commons.wikimedia.org/wiki/File:The_globular_star_cluster_Messier_4.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `m22.jpg` | Messier 22 | [NASA / STScI / WikiSky](https://commons.wikimedia.org/wiki/File:Messier_22_Hubble_WikiSky.jpg) | Public domain |
+| `omegacen.jpg` | Omega Centauri (NGC 5139) | [ESO/INAF-VST/OmegaCAM](https://commons.wikimedia.org/wiki/File:VST_image_of_the_giant_globular_star_cluster_Omega_Centauri.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `sgrastar.jpg` | Sagittarius A* (EHT image) | [EHT Collaboration](https://commons.wikimedia.org/wiki/File:Sag_A*.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ngc6822.jpg` | NGC 6822 (Barnard's Galaxy) | [ESO](https://commons.wikimedia.org/wiki/File:Barnard%27s_Galaxy.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ic10.jpg` | IC 10 | [P. Massey (Lowell Obs.) / K. Olsen / NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:The_Local_Group_dwarf_galaxy_IC_10_(noao-IC10).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ic1613.jpg` | IC 1613 | [ESO](https://commons.wikimedia.org/wiki/File:Dwarf_galaxy_IC_1613.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `wlm.jpg` | WLM (Wolf-Lundmark-Melotte) | [Local Group Survey Team / T. A. Rector / NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:Wolf-Lundmark-Melotte_-_Noao-wlm.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `sculptor.jpg` | Sculptor Dwarf | [ESO](https://commons.wikimedia.org/wiki/File:Sculptor_Dwarf_Galaxy_ESO.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m110.jpg` | NGC 205 (M110) | [NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:M110_-_Noao-m110.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m32.jpg` | NGC 221 (M32) | [NOIRLab/NSF/AURA](https://commons.wikimedia.org/wiki/File:M32,_NGC_221_(noao-02326).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m81.jpg` | Messier 81 | [NASA / ESA / Hubble Heritage Team (STScI/AURA)](https://commons.wikimedia.org/wiki/File:Messier_81_HST.jpg) | Public domain |
+| `sculptgrp.jpg` | NGC 253 (Sculptor Galaxy) | [ESO / J. Emerson / VISTA](https://commons.wikimedia.org/wiki/File:VISTA%E2%80%99s_infrared_view_of_the_Sculptor_Galaxy_(NGC_253)_(eso1025a).tiff) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `centa.jpg` | Centaurus A (NGC 5128) | [ESO](https://commons.wikimedia.org/wiki/File:Centaurus_A.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `m83.jpg` | Messier 83 | [(Credit) ESO](https://commons.wikimedia.org/wiki/File:M83_-_Southern_Pinwheel.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `virgo.jpg` | Messier 87 (Virgo Cluster) | [ESA/Hubble / NASA](https://commons.wikimedia.org/wiki/File:Hubble%27s_view_of_M87_galaxy_ESA501596.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `comacl.jpg` | Coma Cluster | [NASA / ESA / Hubble Heritage Team (STScI/AURA)](https://commons.wikimedia.org/wiki/File:Hubble%27s_Sweeping_View_of_the_Coma_Cluster_of_Galaxies_(2008-24-2357).jpg) | Public domain |
 
 
 **貼圖不是 MIT。** `tex/` 裡的貼圖版權屬 Solar System Scope (INOVE)，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)——可自由使用與修改（含商用），**但必須保留出處標註**。頁尾已放標註，fork、散布或部署時請保留。

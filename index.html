@@ -236,7 +236,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
  · M33 <a href="https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg">ESO/VST</a> <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
  · LMC <a href="https://commons.wikimedia.org/wiki/File:Large_Magellanic_Cloud.jpg">ESA/NASA/JPL-Caltech/STScI</a> PD
  · SMC <a href="https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg">ESA/Hubble + DSS2</a> <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
- · <a href="https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg">Milky Way artist impression</a> NASA/JPL-Caltech/ESO/R. Hurt PD</div>
+ · <a href="https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg">Milky Way artist impression</a> NASA/JPL-Caltech/ESO/R. Hurt PD · 星雲/星團/星系影像 <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA/ESA/Hubble</a> · <a href="https://www.eso.org/public/outreach/copyright/">ESO</a> · <a href="https://noirlab.edu/public/copyright/">NOIRLab/NSF/AURA</a> · <a href="https://www.eso.org/public/images/eso2208-eht-mwa/">EHT</a> (PD / <a href="https://creativecommons.org/licenses/by/3.0/" rel="license">CC BY 3.0</a> / <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>) — 逐張出處見各天體資料卡與 README</div>
 
 <script src="three.min.js"></script>
 <script>
@@ -347,8 +347,66 @@ const ASTRO_GAL={
   m31:{u:[0.738593,0.390226,0.549732],ra:10.684708,dec:41.268750,lon:27.849,lat:33.349,bib:'2006AJ....131.1163S'},
   m33:{u:[0.789088,0.517068,0.331633],ra:23.462069,dec:30.660175,lon:33.236,lat:19.368,bib:'2020yCat.1350....0G'},
   lmc:{u:[0.054760,-0.059742,-0.996711],ra:80.894167,dec:-69.756111,lon:312.509,lat:-85.352,bib:'2003A&A...412...45P'},
-  smc:{u:[0.287940,-0.318228,-0.903228],ra:13.158333,dec:-72.800278,lon:312.139,lat:-64.586,bib:'2003A&A...412...45P'}
+  smc:{u:[0.287940,-0.318228,-0.903228],ra:13.158333,dec:-72.800278,lon:312.139,lat:-64.586,bib:'2003A&A...412...45P'},
+  /* 2026-08-31 新增的本星系群成員。ICRS 赤經/赤緯同樣取自 SIMBAD,
+     用與上面四個完全相同的黃道旋轉式換算(拿既有四筆回歸驗證,逐位一致)。 */
+
+  ngc6822:{u:[0.427380,-0.897276,0.110641],ra:296.234163,dec:-14.797581,lon:295.469,lat:6.352},
+  ic10:{u:[0.508487,0.383452,0.770977],ra:5.072230,dec:59.303791,lon:37.020,lat:50.442},
+  ic1613:{u:[0.959628,0.270532,-0.076980],ra:16.201696,dec:2.119496,lon:15.744,lat:-4.415},
+  wlm:{u:[0.963763,-0.098478,-0.247916],ra:0.491250,dec:-15.463889,lon:354.166,lat:-14.354},
+  sgrdsph:{u:[0.205858,-0.969414,-0.133636],ra:283.829200,dec:-30.545300,lon:281.989,lat:-7.680},
+  umin:{u:[-0.262635,0.105780,0.959079],ra:227.283300,dec:67.222500,lon:158.062,lat:73.552},
+  draco:{u:[-0.091677,-0.142902,0.985482],ra:260.059728,dec:57.921219,lon:237.318,lat:80.225},
+  sculptor:{u:[0.803375,-0.022715,-0.595039],ra:15.039167,dec:-33.708889,lon:358.380,lat:-36.515},
+  fornax:{u:[0.631729,0.261279,-0.729830],ra:39.997083,dec:-34.449167,lon:22.470,lat:-46.872},
+  leo1:{u:[-0.863595,0.503997,0.013801],ra:152.117167,dec:12.306500,lon:149.732,lat:0.791},
+  leo2:{u:[-0.907158,0.321336,0.271676],ra:168.367208,dec:22.152806,lon:160.495,lat:15.764},
+  carina:{u:[-0.113719,0.259331,-0.959070],ra:100.402917,dec:-50.966111,lon:113.678,lat:-73.551},
+  sextans:{u:[-0.892719,0.401412,-0.204746],ra:153.262083,dec:-1.614722,lon:155.789,lat:-11.815},
+  phoenix:{u:[0.631664,0.026718,-0.774782],ra:27.776250,dec:-44.444722,lon:2.422,lat:-50.785},
+  m110:{u:[0.735253,0.384601,0.558109],ra:10.091905,dec:41.685419,lon:27.613,lat:33.925},
+  m32:{u:[0.743165,0.388776,0.544572],ra:10.674270,dec:40.865170,lon:27.616,lat:32.995},
+  ngc147:{u:[0.655566,0.385708,0.649202],ra:8.300500,dec:48.508739,lon:30.471,lat:40.481},
+  ngc185:{u:[0.655157,0.400363,0.640686],ra:9.741417,dec:48.337510,lon:31.429,lat:39.843}
 };
+/* 銀河系「內部」的天體(星雲/星團/銀心)。SIMBAD ICRS 赤經/赤緯,2026-08-31 實查。
+   ⚠️這一層裡沒有任何「星系」——銀河系內不存在其他星系,這些是星雲與星團,卡片會講明。 */
+const ASTRO_MW={
+
+  sgrastar:{u:[-0.054657,-0.993712,-0.097716],ra:266.416817,dec:-29.007825,lon:266.852,lat:-5.608},
+  m42:{u:[0.107175,0.870772,-0.479864],ra:83.820100,dec:-5.387600,lon:82.983,lat:-28.676},
+  carneb:{u:[-0.477779,-0.194717,-0.856628],ra:161.259292,dec:-59.699944,lon:202.173,lat:-58.940},
+  m16:{u:[0.079373,-0.982877,0.166290],ra:274.688000,dec:-13.792000,lon:274.617,lat:9.572},
+  m1:{u:[0.102819,0.994445,-0.022539],ra:83.632400,dec:22.017400,lon:84.097,lat:-1.292},
+  m45:{u:[0.502432,0.861636,0.071732],ra:56.600833,dec:24.113889,lon:59.753,lat:4.113},
+  m13:{u:[-0.269479,-0.458848,0.846664],ra:250.423475,dec:36.461319,lon:239.574,lat:57.851},
+  m44:{u:[-0.606145,0.795069,0.021296],ra:130.054167,dec:19.621111,lon:127.321,lat:1.220},
+  m57:{u:[0.194242,-0.531467,0.824508],ra:283.396237,dec:33.029134,lon:290.077,lat:55.539},
+  m27:{u:[0.459824,-0.579987,0.672441],ra:299.901513,dec:22.721198,lon:308.408,lat:42.256},
+  m8:{u:[0.014372,-0.999759,-0.016579],ra:270.904167,dec:-24.386667,lon:270.824,lat:-0.950},
+  omegacen:{u:[-0.627971,-0.522420,-0.576827],ra:201.697000,dec:-47.479472,lon:219.758,lat:-35.228},
+  m20:{u:[0.010846,-0.999908,0.008136],ra:270.675000,dec:-22.971667,lon:270.621,lat:0.466},
+  helix:{u:[0.862894,-0.470871,-0.183558],ra:337.410606,dec:-20.837152,lon:331.379,lat:-10.577},
+  m4:{u:[-0.365393,-0.926976,-0.084874],ra:245.896750,dec:-26.525750,lon:248.487,lat:-4.869},
+  m22:{u:[0.144587,-0.989411,-0.012700],ra:279.099750,dec:-23.904750,lon:278.314,lat:-0.728}
+};
+/* 本星系群之外:室女座超星團 / 拉尼亞凱亞尺度的星系群與星系團。 */
+const ASTRO_SUP={
+
+  m81:{u:[-0.305910,0.540907,0.783479],ra:148.888219,dec:69.065295,lon:119.490,lat:51.580},
+  sculptgrp:{u:[0.884773,0.000966,-0.466020],ra:11.888058,dec:-25.288800,lon:0.063,lat:-27.776},
+  centa:{u:[-0.680882,-0.515757,-0.519995],ra:201.365063,dec:-43.019113,lon:217.143,lat:-31.332},
+  virgo:{u:[-0.967885,-0.034802,0.248972],ra:187.705931,dec:12.391123,lon:182.059,lat:14.417},
+  fornaxcl:{u:[0.471645,0.378670,-0.796342],ra:54.621179,dec:-35.450742,lon:38.760,lat:-52.782},
+  cencl:{u:[-0.734160,-0.408289,-0.542503],ra:192.205302,dec:-41.310918,lon:209.080,lat:-32.854},
+  hydracl:{u:[-0.828791,0.105826,-0.549459],ra:159.150000,dec:-27.517778,lon:172.723,lat:-33.330},
+  norma:{u:[-0.216502,-0.747502,-0.627986],ra:243.593750,dec:-60.868611,lon:253.847,lat:-38.902},
+  comacl:{u:[-0.852909,-0.023568,0.521528],ra:195.033738,dec:27.977025,lon:181.583,lat:31.435},
+  perseuscl:{u:[0.481826,0.789550,0.380070],ra:49.950667,dec:41.511697,lon:58.606,lat:22.338},
+  m83:{u:[-0.790651,-0.524912,-0.315180],ra:204.253830,dec:-29.865760,lon:213.580,lat:-18.372}
+};
+
 /* 外層天體影像。kind: obs=真實觀測影像 / art=藝術想像圖。
    每張都在頁尾與 README 標來源與授權,授權不明確的一律不用。 */
 const GAL_IMG={
@@ -366,13 +424,106 @@ const GAL_IMG={
     page:'https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg',band:'可見光(雙色合成)'},
   mw:{f:'milkyway_topdown.jpg',w:1024,h:1024,kind:'art',size:0.62,
     cr:'NASA / JPL-Caltech / ESO / R. Hurt',lic:'Public Domain',licUrl:'https://www.nasa.gov/nasa-brand-center/images-and-media/',
-    page:'https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg',band:'藝術想像圖'}
+    page:'https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg',band:'藝術想像圖'},
+  /* --- 銀河系內的星雲/星團/銀心(2026-08-31 新增) --- */
+  m42:{f:'m42.jpg',w:512,h:512,kind:'obs',size:0.62,
+    cr:"NASA / ESA / M. Robberto (STScI/ESA) / HST Orion Treasury Project Team",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg",band:"可見光"},
+  carneb:{f:'carneb.jpg',w:512,h:512,kind:'obs',size:0.6,
+    cr:"ESO/T. Preibisch",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Carina_Nebula.jpg",band:"可見光"},
+  m16:{f:'m16.jpg',w:512,h:512,kind:'obs',size:0.5,
+    cr:"NASA / ESA / Hubble Heritage Team (STScI/AURA)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res.jpg",band:"可見光"},
+  m1:{f:'m1.jpg',w:512,h:512,kind:'obs',size:0.42,
+    cr:"NASA / ESA / J. Hester / A. Loll (Arizona State University)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",band:"可見光"},
+  m45:{f:'m45.jpg',w:512,h:512,kind:'obs',size:0.5,
+    cr:"NASA / ESA / AURA-Caltech / Palomar Observatory",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Pleiades_large.jpg",band:"可見光"},
+  m13:{f:'m13.jpg',w:512,h:512,kind:'obs',size:0.4,
+    cr:"ESA/Hubble / NASA",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Heart_of_M13_Hercules_Globular_Cluster.jpg",band:"可見光"},
+  m44:{f:'m44.jpg',w:512,h:512,kind:'obs',size:0.46,
+    cr:"NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:M44,_NGC_2632_(noao-m44).jpg",band:"可見光"},
+  m57:{f:'m57.jpg',w:512,h:512,kind:'obs',size:0.34,
+    cr:"NASA / ESA / C. R. O’Dell (Vanderbilt University)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Hubble_image_of_the_Ring_Nebula_(Messier_57).jpg",band:"可見光"},
+  m27:{f:'m27.jpg',w:512,h:512,kind:'obs',size:0.36,
+    cr:"George Jacoby, WIYN/NSF",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Messier27.jpg",band:"可見光"},
+  m8:{f:'m8.jpg',w:512,h:512,kind:'obs',size:0.52,
+    cr:"NASA / ESA / STScI",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Lagoon_Nebula_(Visible-light_View)_(2018-21-4150).png",band:"可見光"},
+  m20:{f:'m20.jpg',w:512,h:512,kind:'obs',size:0.44,
+    cr:"NASA / ESA / STScI(影像處理:J. DePasquale)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:The_Day_of_the_Trifid_Nebula.png",band:"可見光"},
+  helix:{f:'helix.jpg',w:512,h:512,kind:'obs',size:0.38,
+    cr:"NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:The_Helix_Nebula,_NGC_7293_(noao-02179).jpg",band:"可見光"},
+  omegacen:{f:'omegacen.jpg',w:512,h:512,kind:'obs',size:0.44,
+    cr:"ESO/INAF-VST/OmegaCAM",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:VST_image_of_the_giant_globular_star_cluster_Omega_Centauri.jpg",band:"可見光"},
+  m4:{f:'m4.jpg',w:512,h:512,kind:'obs',size:0.38,
+    cr:"ESO(ESO Imaging Survey)",lic:"CC BY 3.0",licUrl:"https://creativecommons.org/licenses/by/3.0",
+    page:"https://commons.wikimedia.org/wiki/File:The_globular_star_cluster_Messier_4.jpg",band:"可見光"},
+  m22:{f:'m22.jpg',w:512,h:512,kind:'obs',size:0.38,
+    cr:"NASA / STScI / WikiSky",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Messier_22_Hubble_WikiSky.jpg",band:"可見光"},
+  sgrastar:{f:'sgrastar.jpg',w:512,h:512,kind:'obs',size:0.4,
+    cr:"EHT Collaboration",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Sag_A*.jpg",band:"無線電(1.3 mm)"},
+  /* --- 本星系群新增成員(2026-08-31 新增) --- */
+  ngc6822:{f:'ngc6822.jpg',w:512,h:512,kind:'obs',size:0.44,
+    cr:"ESO",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Barnard%27s_Galaxy.jpg",band:"可見光"},
+  ic10:{f:'ic10.jpg',w:512,h:512,kind:'obs',size:0.38,
+    cr:"P. Massey (Lowell Obs.) / K. Olsen / NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:The_Local_Group_dwarf_galaxy_IC_10_(noao-IC10).jpg",band:"可見光"},
+  ic1613:{f:'ic1613.jpg',w:512,h:512,kind:'obs',size:0.42,
+    cr:"ESO",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Dwarf_galaxy_IC_1613.jpg",band:"可見光"},
+  wlm:{f:'wlm.jpg',w:512,h:512,kind:'obs',size:0.38,
+    cr:"Local Group Survey Team / T. A. Rector / NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Wolf-Lundmark-Melotte_-_Noao-wlm.jpg",band:"可見光"},
+  sculptor:{f:'sculptor.jpg',w:512,h:512,kind:'obs',size:0.4,
+    cr:"ESO",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Sculptor_Dwarf_Galaxy_ESO.jpg",band:"可見光"},
+  m110:{f:'m110.jpg',w:512,h:512,kind:'obs',size:0.34,
+    cr:"NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:M110_-_Noao-m110.jpg",band:"可見光"},
+  m32:{f:'m32.jpg',w:512,h:512,kind:'obs',size:0.3,
+    cr:"NOIRLab/NSF/AURA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:M32,_NGC_221_(noao-02326).jpg",band:"可見光"},
+  /* --- 本星系群之外的星系群與星系團(2026-08-31 新增) --- */
+  m81:{f:'m81.jpg',w:512,h:512,kind:'obs',size:0.54,
+    cr:"NASA / ESA / Hubble Heritage Team (STScI/AURA)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Messier_81_HST.jpg",band:"可見光"},
+  sculptgrp:{f:'sculptgrp.jpg',w:512,h:512,kind:'obs',size:0.48,
+    cr:"ESO / J. Emerson / VISTA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:VISTA%E2%80%99s_infrared_view_of_the_Sculptor_Galaxy_(NGC_253)_(eso1025a).tiff",band:"紅外"},
+  centa:{f:'centa.jpg',w:512,h:512,kind:'obs',size:0.56,
+    cr:"ESO",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Centaurus_A.jpg",band:"可見光"},
+  m83:{f:'m83.jpg',w:512,h:512,kind:'obs',size:0.5,
+    cr:"(Credit) ESO",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:M83_-_Southern_Pinwheel.jpg",band:"可見光"},
+  virgo:{f:'virgo.jpg',w:512,h:512,kind:'obs',size:0.52,
+    cr:"ESA/Hubble / NASA",lic:"CC BY 4.0",licUrl:"https://creativecommons.org/licenses/by/4.0",
+    page:"https://commons.wikimedia.org/wiki/File:Hubble%27s_view_of_M87_galaxy_ESA501596.jpg",band:"可見光"},
+  comacl:{f:'comacl.jpg',w:512,h:512,kind:'obs',size:0.6,
+    cr:"NASA / ESA / Hubble Heritage Team (STScI/AURA) / D. Carter (LJMU)",lic:"Public domain",licUrl:"",
+    page:"https://commons.wikimedia.org/wiki/File:Hubble%27s_Sweeping_View_of_the_Coma_Cluster_of_Galaxies_(2008-24-2357).jpg",band:"可見光"}
 };
 /* 本星系群。距離全部改用有 DOI 可查的現代測距論文(見 rows 的來源標註);
    直徑為推導值:SIMBAD 光學長軸角直徑 × 上述距離,非文獻直接引用的直徑。 */
 const SRC_MW_ART='銀河結構圖:NASA/JPL-Caltech/ESO/R. Hurt 藝術想像圖(公有領域)。我們身在銀河系內部,不存在真實的銀河俯瞰照片——此圖是觀測推導出的結構模型繪製';
 const SRC_GALPOS='方位:SIMBAD ICRS 赤經/赤緯,'+ASTRO_DATE+' 實查;距離:各天體卡片所列測距論文;直徑=SIMBAD 光學長軸角直徑 × 距離(推導值)';
 const SRC_STARPOS='方位與距離:SIMBAD TAP(赤經/赤緯/視差,多數為 Gaia DR3),'+ASTRO_DATE+' 實查;已轉為日心黃道 J2000 真實三維方位,以 astropy 獨立驗算(最大誤差 0.039")';
+const SRC_MWPOS='方位:SIMBAD ICRS 赤經/赤緯,'+ASTRO_DATE+' 實查;距離與測距方法見各天體卡片所列論文;直徑=SIMBAD 光學長軸角直徑 × 距離(推導值)';
+const SRC_SUPPOS='方位:SIMBAD ICRS 赤經/赤緯,'+ASTRO_DATE+' 實查;近距離星系群用實測測距(TRGB/造父變星/表面亮度起伏),遠處星系團為哈伯流紅移推距(H₀=70 km/s/Mpc),卡片逐一標明';
+const SRC_COSMIC='距離與尺度取自各結構卡片所列論文;本層為同心距離殼層示意,不宣稱真實天球方位,宇宙網背景為模擬示意而非觀測影像';
 const GALAXY_FACTS={zh:'銀河系',en:'MILKY WAY',
   rows:[['直徑','約 100,000 光年'],['太陽距銀心','約 26,000 光年'],['所在旋臂','獵戶臂'],['恆星數量','約 1,000~4,000 億顆']],
   feat:'',src:SRC_MW_ART};
@@ -391,7 +542,184 @@ const LOCAL_GROUP=[
   rows:[['距離','248 萬光年',1],['測距','造父變星,761 kpc ±1.5%',1],['來源','Li+ 2021, ApJ 920, 84',1],['直徑','約 144,000 光年',2]]},
  {id:'m33',zh:'三角座星系 M33',en:'TRIANGULUM GALAXY',dist:2740000,color:0xcfdfef,prov:'obs',
   feat:'本星系群第三大星系',
-  rows:[['距離','274 萬光年',1],['測距','造父變星,840 kpc ±1.3%',1],['來源','Breuval+ 2023, ApJ 951, 118',1],['直徑','約 48,000 光年',2]]}
+  rows:[['距離','274 萬光年',1],['測距','造父變星,840 kpc ±1.3%',1],['來源','Breuval+ 2023, ApJ 951, 118',1],['直徑','約 48,000 光年',2]]},
+ {id:'ngc6822',zh:"巴納德星系 NGC 6822",en:"NGC 6822 (BARNARD\u2019S GALAXY)",dist:1500000,color:0xd8d0ff,prov:'obs',
+  feat:"不規則矮星系,1884 年由巴納德發現",
+  rows:[['距離',"150 萬光年",1],['測距',"造父變星(近紅外)",1],['來源',"Gieren+ 2006, ApJ 647, 1056",1],['直徑',"約 6,000 光年",2]]},
+ {id:'ic10',zh:"IC 10",en:"IC 10",dist:2590000,color:0xffd8c0,prov:'obs',
+  feat:"本星系群唯一的星爆矮星系,躲在銀河盤面後方",
+  rows:[['距離',"259 萬光年",1],['測距',"紅巨星分支頂端(TRGB)",1],['來源',"Tully+ 2006, AJ 132, 729",1],['直徑',"約 6,000 光年",2]]},
+ {id:'ic1613',zh:"IC 1613",en:"IC 1613",dist:2460000,color:0xd0e0ff,prov:'obs',
+  feat:"氣體稀薄、塵埃極少,是校正宇宙距離尺標的標準場",
+  rows:[['距離',"246 萬光年",1],['測距',"造父變星 + 天琴座RR型變星",1],['來源',"Bernard+ 2010, ApJ 712, 1259",1],['直徑',"約 11,600 光年",2]]},
+ {id:'wlm',zh:"WLM 矮星系",en:"WOLF\u2013LUNDMARK\u2013MELOTTE",dist:3040000,color:0xc8d8f0,prov:'obs',
+  feat:"本星系群最外緣的成員之一,幾乎沒有和別的星系互動過",
+  rows:[['距離',"304 萬光年",1],['測距',"紅巨星分支頂端(TRGB)",1],['來源',"McConnachie+ 2005, MNRAS 356, 979",1]]},
+ {id:'sgrdsph',zh:"人馬座矮橢球星系",en:"SAGITTARIUS DWARF SPHEROIDAL",dist:85000,color:0xffc8a0,prov:'obs',noImg:true,
+  feat:"正被銀河系潮汐撕碎,恆星流已纏繞銀河一圈",
+  rows:[['距離',"85,000 光年",1],['測距',"紅巨星分支頂端",1],['來源',"Monaco+ 2004, MNRAS 353, 874",1]]},
+ {id:'umin',zh:"大熊座矮星系",en:"URSA MINOR DWARF",dist:250000,color:0xc0d0e8,prov:'obs',noImg:true,
+  feat:"幾乎只剩老年恆星,是暗物質佔比極高的矮星系",
+  rows:[['距離',"25 萬光年",1],['測距',"天琴座RR型變星 / 色光圖",1],['來源',"Carrera+ 2002, AJ 123, 3199",1],['直徑',"約 2,300 光年",2]]},
+ {id:'draco',zh:"天龍座矮星系",en:"DRACO DWARF",dist:250000,color:0xc8c8e8,prov:'obs',noImg:true,
+  feat:"已知質光比最高的星系之一",
+  rows:[['距離',"25 萬光年",1],['測距',"天琴座RR型變星",1],['來源',"Bonanos+ 2004, AJ 127, 861",1],['直徑',"約 1,100 光年",2]]},
+ {id:'sculptor',zh:"玉夫座矮星系",en:"SCULPTOR DWARF",dist:280000,color:0xe0d8c8,prov:'obs',
+  feat:"1938 年發現的第一個矮橢球星系",
+  rows:[['距離',"28 萬光年",1],['測距',"天琴座RR型變星(近紅外)",1],['來源',"Pietrzyński+ 2008, AJ 135, 1993",1],['直徑',"約 1,200 光年",2]]},
+ {id:'fornax',zh:"天爐座矮星系",en:"FORNAX DWARF",dist:480000,color:0xffe0c0,prov:'obs',noImg:true,
+  feat:"銀河系伴星系中少數自己還帶著球狀星團的",
+  rows:[['距離',"48 萬光年",1],['測距',"紅巨星分支頂端(近紅外)",1],['來源',"Pietrzyński+ 2009, AJ 138, 459",1],['直徑',"約 3,800 光年",2]]},
+ {id:'leo1',zh:"獅子座 I",en:"LEO I",dist:830000,color:0xffd0b0,prov:'obs',noImg:true,
+  feat:"距離最遠的銀河系伴星系之一,恆星形成一直持續到相對晚期",
+  rows:[['距離',"83 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"Bellazzini+ 2004, MNRAS 354, 708",1],['直徑',"約 2,800 光年",2]]},
+ {id:'leo2',zh:"獅子座 II",en:"LEO II",dist:760000,color:0xf0d0c0,prov:'obs',noImg:true,
+  feat:"組成幾乎全是老年恆星的矮橢球",
+  rows:[['距離',"76 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"Bellazzini+ 2005, MNRAS 360, 185",1],['直徑',"約 1,400 光年",2]]},
+ {id:'carina',zh:"船底座矮星系",en:"CARINA DWARF",dist:340000,color:0xd8e0f0,prov:'obs',noImg:true,
+  feat:"恆星形成分成好幾波,不是一次生完",
+  rows:[['距離',"34 萬光年",1],['測距',"紅巨星分支頂端(近紅外)",1],['來源',"Pietrzyński+ 2009, AJ 138, 459",1],['直徑',"約 2,000 光年",2]]},
+ {id:'sextans',zh:"六分儀座矮星系",en:"SEXTANS DWARF",dist:280000,color:0xd0d8e0,prov:'obs',noImg:true,
+  feat:"表面亮度極低,1990 年才被發現",
+  rows:[['距離',"28 萬光年",1],['測距',"天琴座RR型變星 / TRGB",1],['來源',"Lee+ 2009, ApJ 703, 692",1],['直徑',"約 4,300 光年",2]]},
+ {id:'phoenix',zh:"鳳凰座矮星系",en:"PHOENIX DWARF",dist:1350000,color:0xe8d8e8,prov:'obs',noImg:true,
+  feat:"介於矮不規則與矮橢球之間的過渡型",
+  rows:[['距離',"135 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"Hidalgo+ 2009, ApJ 705, 704",1]]},
+ {id:'m110',zh:"M110 (NGC 205)",en:"MESSIER 110 (NGC 205)",dist:2690000,color:0xe8e0d0,prov:'obs',
+  feat:"仙女座星系的伴星系,中心還有年輕恆星",
+  rows:[['距離',"269 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"McConnachie+ 2005, MNRAS 356, 979",1],['直徑',"約 2,600 光年",2]]},
+ {id:'m32',zh:"M32 (NGC 221)",en:"MESSIER 32 (NGC 221)",dist:2630000,color:0xffe8d0,prov:'obs',
+  feat:"緊貼仙女座星系的緻密橢圓星系,外圍恆星可能已被剝走",
+  rows:[['距離',"263 萬光年",1],['測距',"天琴座RR型變星",1],['來源',"Fiorentino+ 2010, ApJ 708, 817",1],['直徑',"約 2,600 光年",2]]},
+ {id:'ngc147',zh:"NGC 147",en:"NGC 147",dist:2200000,color:0xe0d8c8,prov:'obs',noImg:true,
+  feat:"仙女座星系的伴星系,與 NGC 185 是一對",
+  rows:[['距離',"220 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"McConnachie+ 2005, MNRAS 356, 979",1],['直徑',"約 8,100 光年",2]]},
+ {id:'ngc185',zh:"NGC 185",en:"NGC 185",dist:2010000,color:0xd8d0c0,prov:'obs',noImg:true,
+  feat:"少數還看得到恆星形成的矮橢球伴星系",
+  rows:[['距離',"201 萬光年",1],['測距',"紅巨星分支頂端",1],['來源',"McConnachie+ 2005, MNRAS 356, 979",1],['直徑',"約 6,700 光年",2]]}
+];
+
+/* 銀河系「內部」的天體。⚠️這一層沒有任何星系——銀河系內不存在其他星系,
+   這些全是星雲(氣體塵埃雲)與星團(恆星群),資料卡會直接把這件事講清楚。
+   方位為真實赤經/赤緯,徑向距離對數壓縮。 */
+const MW_INSIDE=[
+ {id:'sgrastar',zh:"人馬座 A*(銀心黑洞)",en:"SAGITTARIUS A*",dist:26700,color:0xffb060,kind:"超大質量黑洞",
+  feat:"銀河系正中心的超大質量黑洞,質量約 430 萬倍太陽。這張是事件視界望遠鏡 2022 年公布的影像",
+  rows:[['類型',"超大質量黑洞",1],['距離',"26,700 光年",1],['測距',"恆星 S2 軌道 + 紅外干涉",1],['來源',"GRAVITY Collaboration 2019, A&A 625, L10",1]]},
+ {id:'m42',zh:"獵戶座大星雲 M42",en:"ORION NEBULA (M42)",dist:1270,color:0xffb0c0,kind:"發射星雲",
+  feat:"離我們最近的大型恆星育嬰房,肉眼就看得到",
+  rows:[['類型',"發射星雲",1],['距離',"1,270 光年",1],['測距',"VLBA 三角視差(年輕恆星)",1],['來源',"Kounkel+ 2017, ApJ 834, 142",1],['直徑',"約 24 光年",2]]},
+ {id:'carneb',zh:"船底座星雲 NGC 3372",en:"CARINA NEBULA (NGC 3372)",dist:7700,color:0xffc0a0,kind:"發射星雲",
+  feat:"比獵戶座大星雲更大更亮,裡面住著即將爆炸的海山二",
+  rows:[['類型',"發射星雲",1],['距離',"7,700 光年",1],['測距',"Gaia EDR3 視差(O 型星成員)",1],['來源',"Davidson+ 2021, arXiv:2103.07922",1]]},
+ {id:'m16',zh:"老鷹星雲 M16",en:"EAGLE NEBULA (M16)",dist:5760,color:0xc0d0a0,kind:"發射星雲",
+  feat:"哈伯「創生之柱」就拍在這裡",
+  rows:[['類型',"發射星雲",1],['距離',"5,760 光年",1],['測距',"Gaia DR2 星團視差(NGC 6611)",1],['來源',"Cantat-Gaudin & Anders 2020, A&A 633, A99",1],['直徑',"約 134 光年",2]]},
+ {id:'m1',zh:"蟹狀星雲 M1",en:"CRAB NEBULA (M1)",dist:6500,color:0x90e0d0,kind:"超新星殘骸",
+  feat:"1054 年中國與日本天文紀錄看到的那顆超新星,留下的殘骸",
+  rows:[['類型',"超新星殘骸",1],['距離',"6,500 光年",1],['測距',"脈衝星 VLBI 無線電視差",1],['來源',"Yao+ 2023, ApJ 951, 55",1],['直徑',"約 13 光年",2]]},
+ {id:'m45',zh:"昴宿星團 M45",en:"PLEIADES (M45)",dist:443,color:0xa8c8ff,kind:"疏散星團",
+  feat:"肉眼可見的年輕藍色星團,台灣民間叫「七姊妹星」",
+  rows:[['類型',"疏散星團",1],['距離',"443 光年",1],['測距',"Gaia 視差",1],['來源',"Gaia Collaboration 2018, A&A 616, A10",1],['直徑',"約 9.9 光年",2]]},
+ {id:'m13',zh:"武仙座球狀星團 M13",en:"GREAT HERCULES CLUSTER (M13)",dist:24200,color:0xffe0b0,kind:"球狀星團",
+  feat:"幾十萬顆老年恆星擠成一球,1974 年阿雷西博訊息就是發給它",
+  rows:[['類型',"球狀星團",1],['距離',"24,200 光年",1],['測距',"Gaia EDR3 + HST 聯合解",1],['來源',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['直徑',"約 232 光年",2]]},
+ {id:'m44',zh:"鬼宿星團 M44",en:"BEEHIVE CLUSTER (M44)",dist:607,color:0xd0e0ff,kind:"疏散星團",
+  feat:"最靠近地球的疏散星團之一,古人用它的清晰度預測天氣",
+  rows:[['類型',"疏散星團",1],['距離',"607 光年",1],['測距',"Gaia DR2 視差",1],['來源',"Gaia Collaboration 2018, A&A 616, A10",1],['直徑',"約 21 光年",2]]},
+ {id:'m57',zh:"環狀星雲 M57",en:"RING NEBULA (M57)",dist:2570,color:0x90d0e0,kind:"行星狀星雲",
+  feat:"像太陽這種恆星死亡時吹出的氣殼",
+  rows:[['類型',"行星狀星雲",1],['距離',"2,570 光年",1],['測距',"Gaia EDR3 中心星視差",1],['來源',"Gaia Collaboration 2021, A&A 649, A1",1],['直徑',"約 0.9 光年",2]]},
+ {id:'m27',zh:"啞鈴星雲 M27",en:"DUMBBELL NEBULA (M27)",dist:1360,color:0xa0e0b0,kind:"行星狀星雲",
+  feat:"人類發現的第一個行星狀星雲(1764 年)",
+  rows:[['類型',"行星狀星雲",1],['距離',"1,360 光年",1],['測距',"HST FGS 三角視差",1],['來源',"Benedict+ 2003, AJ 126, 2549",1],['直徑',"約 2.7 光年",2]]},
+ {id:'m8',zh:"礁湖星雲 M8",en:"LAGOON NEBULA (M8)",dist:4350,color:0xffb0b0,kind:"發射星雲",
+  feat:"人馬座方向的巨大恆星形成區",
+  rows:[['類型',"發射星雲",1],['距離',"4,350 光年",1],['測距',"Gaia DR2 星團視差(NGC 6530)",1],['來源',"Kuhn+ 2019, ApJ 870, 32",1]]},
+ {id:'m20',zh:"三葉星雲 M20",en:"TRIFID NEBULA (M20)",dist:4100,color:0xe0a0d0,kind:"發射 + 反射星雲",
+  feat:"被塵埃帶切成三瓣,紅色發射區與藍色反射區並存",
+  rows:[['類型',"發射 + 反射星雲",1],['距離',"4,100 光年",1],['測距',"Gaia DR2 星團運動學",1],['來源',"Kuhn+ 2019, ApJ 870, 32",1],['直徑',"約 33 光年",2]]},
+ {id:'omegacen',zh:"半人馬座 ω(NGC 5139)",en:"OMEGA CENTAURI (NGC 5139)",dist:17700,color:0xffe8c0,kind:"球狀星團",
+  feat:"銀河系最大的球狀星團,可能是被吃掉的矮星系殘核",
+  rows:[['類型',"球狀星團",1],['距離',"17,700 光年",1],['測距',"Gaia EDR3 + HST 聯合解",1],['來源',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['直徑',"約 187 光年",2]]},
+ {id:'helix',zh:"螺旋星雲 NGC 7293",en:"HELIX NEBULA (NGC 7293)",dist:655,color:0x90d0c0,kind:"行星狀星雲",
+  feat:"離地球最近的明亮行星狀星雲,俗稱「上帝之眼」",
+  rows:[['類型',"行星狀星雲",1],['距離',"655 光年",1],['測距',"Gaia EDR3 中心星視差",1],['來源',"Gaia Collaboration 2021, A&A 649, A1",1],['直徑',"約 2.6 光年",2]]},
+ {id:'m4',zh:"M4 球狀星團",en:"MESSIER 4",dist:6030,color:0xffd8b0,kind:"球狀星團",
+  feat:"離我們最近的球狀星團之一,裡面找到過非常old的白矮星",
+  rows:[['類型',"球狀星團",1],['距離',"6,030 光年",1],['測距',"Gaia EDR3 + HST 聯合解",1],['來源',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['直徑',"約 46 光年",2]]},
+ {id:'m22',zh:"M22 球狀星團",en:"MESSIER 22",dist:10760,color:0xffd0a0,kind:"球狀星團",
+  feat:"北半球可見最亮的球狀星團之一",
+  rows:[['類型',"球狀星團",1],['距離',"10,760 光年",1],['測距',"Gaia EDR3 + HST 聯合解",1],['來源',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['直徑',"約 75 光年",2]]}
+];
+/* 本星系群之外:室女座超星團 / 拉尼亞凱亞尺度的星系群與星系團。
+   近的用實測測距(TRGB/造父變星/表面亮度起伏),遠的只有哈伯流紅移推距,卡片分別標明。 */
+const SUPER_GROUP=[
+ {id:'lg',zh:"本星系群(我們在這)",en:"LOCAL GROUP (WE ARE HERE)",dist:0,color:0x00d9ff,noImg:true,
+  feat:"銀河系、仙女座星系和幾十個矮星系組成的家。整個本星系群在這個尺度只是一個點",
+  rows:[['距離','0(我們就在這裡)',1]]},
+ {id:'sculptgrp',zh:"玉夫座星系群(NGC 253)",en:"SCULPTOR GROUP (NGC 253)",dist:10100000,color:0xffd8b0,
+  feat:"離本星系群最近的星系群之一,主角是星爆星系 NGC 253",
+  rows:[['距離',"1,010 萬光年",1],['測距',"紅巨星分支頂端(TRGB)",1],['來源',"Karachentsev+ 2003, A&A 404, 93",1]]},
+ {id:'m81',zh:"M81 星系群",en:"M81 GROUP",dist:11800000,color:0xd8e0ff,
+  feat:"由 M81 與 M82 主導的星系群,兩者正在互相拉扯",
+  rows:[['距離',"1,180 萬光年",1],['測距',"造父變星(HST Key Project)",1],['來源',"Freedman+ 1994, ApJ 427, 628",1]]},
+ {id:'centa',zh:"半人馬座 A(NGC 5128)",en:"CENTAURUS A (NGC 5128)",dist:12400000,color:0xe0d0c0,
+  feat:"離我們最近的巨型橢圓星系,中央黑洞噴出強烈電波噴流",
+  rows:[['距離',"1,240 萬光年",1],['測距',"TRGB / PNLF / SBF / 造父變星綜合",1],['來源',"Harris, Rejkuba & Harris 2010, PASA 27, 457",1]]},
+ {id:'m83',zh:"南風車星系 M83",en:"SOUTHERN PINWHEEL (M83)",dist:14700000,color:0xc8d8ff,
+  feat:"與半人馬座 A 同屬一個星系群;各家測距落在 1470~1600 萬光年",
+  rows:[['距離',"1,470 萬光年",1],['測距',"造父變星(VLT)",1],['來源',"Thim+ 2003, ApJ 590, 256",1]]},
+ {id:'virgo',zh:"室女座星系團(M87)",en:"VIRGO CLUSTER (M87)",dist:53800000,color:0xffe0c0,
+  feat:"室女座超星團的重力中心,約 1300 個星系。M87 中央黑洞是人類拍到的第一個黑洞",
+  rows:[['距離',"5,380 萬光年",1],['測距',"表面亮度起伏(SBF)",1],['來源',"Mei+ 2007, ApJ 655, 144",1]]},
+ {id:'fornaxcl',zh:"天爐座星系團(NGC 1399)",en:"FORNAX CLUSTER (NGC 1399)",dist:65000000,color:0xffd0b0,noImg:true,
+  feat:"南天第二富的鄰近星系團",
+  rows:[['距離',"6,500 萬光年",1],['測距',"表面亮度起伏(SBF)",1],['來源',"Blakeslee+ 2009, ApJ 694, 556",1]]},
+ {id:'cencl',zh:"半人馬座星系團(Abell 3526)",en:"CENTAURUS CLUSTER (ABELL 3526)",dist:145000000,color:0xd0d8e8,noImg:true,
+  feat:"拉尼亞凱亞超星團的主要成員之一",
+  rows:[['距離',"1.45 億光年",1],['測距',"哈伯流(紅移推距,H₀=70 km/s/Mpc)",2],['來源',"紅移:Smith+ 2011, MNRAS 410, 1797",1]]},
+ {id:'hydracl',zh:"長蛇座星系團(Abell 1060)",en:"HYDRA I CLUSTER (ABELL 1060)",dist:173000000,color:0xc8d0e0,noImg:true,
+  feat:"與半人馬座星系團一起構成長蛇-半人馬超星團",
+  rows:[['距離',"1.73 億光年",1],['測距',"哈伯流(紅移推距,H₀=70 km/s/Mpc)",2],['來源',"紅移:Lah+ 2014, ApJ 797, 82",1]]},
+ {id:'norma',zh:"矩尺座星系團(巨引源)",en:"NORMA CLUSTER (GREAT ATTRACTOR)",dist:227000000,color:0xffc8a0,noImg:true,
+  feat:"躲在銀河盤面後方的巨大質量集中,把整個本星系群往它的方向拉",
+  rows:[['距離',"2.27 億光年",1],['測距',"哈伯流(紅移推距,H₀=70 km/s/Mpc)",2],['來源',"紅移:Fairall+ 2014, MNRAS 445, 4335",1]]},
+ {id:'perseuscl',zh:"英仙座星系團(Abell 426)",en:"PERSEUS CLUSTER (ABELL 426)",dist:240000000,color:0xd8d0e8,noImg:true,
+  feat:"X 光下最亮的星系團,團內氣體會發出極低頻的「聲波」",
+  rows:[['距離',"2.4 億光年",1],['測距',"哈伯流(紅移推距,H₀=70 km/s/Mpc)",2],['來源',"紅移:Boschin+ 2018, MNRAS 481, 1507",1]]},
+ {id:'comacl',zh:"后髮座星系團(Abell 1656)",en:"COMA CLUSTER (ABELL 1656)",dist:335000000,color:0xe0e0f0,
+  feat:"1933 年茲威基在這裡第一次推論出暗物質的存在",
+  rows:[['距離',"3.35 億光年",1],['測距',"哈伯流(紅移推距,H₀=70 km/s/Mpc)",2],['來源',"紅移:den Brok+ 2018, A&A 609, A72",1]]}
+];
+/* 最外層:大尺度結構。刻意不宣稱真實天球方位——長城與空洞的方向在這種壓縮尺度畫不準,
+   所以改成以我們為中心的同心距離殼層;背景宇宙網為模擬示意,不是觀測影像。
+   標「爭議/提出中」的結構不與已確立的結構等量齊觀。 */
+const COSMIC=[
+ {id:'lgc',zh:'本星系群',en:'LOCAL GROUP',dist:0,color:0x00d9ff,
+  feat:'我們在這裡。到了這個尺度,整個本星系群連一個點都不到',
+  rows:[['距離','0(我們就在這裡)',1],['直徑','約 1,000 萬光年',2]]},
+ {id:'virgosc',zh:'室女座超星團',en:'VIRGO SUPERCLUSTER',dist:55000000,color:0xffd9a0,
+  feat:'本星系群所屬的超星團,重力中心在室女座星系團。拉尼亞凱亞提出後,它被理解為更大結構的一瓣,而不是獨立的超星團',
+  rows:[['直徑','約 1.1 億光年',2],['備註','此直徑為文獻常用值,屬定義性描述而非單一量測',2]]},
+ {id:'laniakea',zh:'拉尼亞凱亞超星團',en:'LANIAKEA SUPERCLUSTER',dist:250000000,color:0x9fd9ff,
+  feat:'用星系本動速度的流場劃出來的家鄉超星團,巨引源就在它的重力谷底。邊界是「流場分水嶺」而不是密度邊緣',
+  rows:[['直徑','約 5.2 億光年',1],['質量','約 10^17 倍太陽質量',2],['來源','Tully+ 2014, Nature 513, 71',1]]},
+ {id:'bootesvoid',zh:'牧夫座空洞',en:'BOOTES VOID',dist:700000000,color:0x6a7a9a,
+  feat:'直徑三億多光年、幾乎空無一物的巨大空洞。並非真的全空,裡面已知約 60 個星系',
+  rows:[['距離','約 7 億光年',2],['直徑','約 3.3 億光年',2],['來源','Kirshner+ 1981, ApJ 248, L57',1]]},
+ {id:'sloanwall',zh:'史隆長城',en:'SLOAN GREAT WALL',dist:1000000000,color:0xcfe4ff,
+  feat:'史隆數位巡天發現的巨大星系牆。它確實是一片超密區,但「算不算單一結構」仍有討論',
+  rows:[['距離','約 10 億光年(z≈0.08)',2],['長度','約 13.7 億光年',2],['來源','Gott+ 2005, ApJ 624, 463',1]]},
+ {id:'eridanus',zh:'波江座超空洞',en:'ERIDANUS SUPERVOID',dist:3000000000,color:0x5a6a8a,
+  feat:'對應宇宙微波背景「冷斑」方向的巨大低密度區。後續研究認為它不足以解釋冷斑,結論仍有爭議',
+  rows:[['距離','約 30 億光年',2],['直徑','約 18 億光年',2],['來源','Szapudi+ 2015, MNRAS 450, 288',1],['狀態','爭議中',3]]},
+ {id:'hcbwall',zh:'武仙-北冕座長城(提出中)',en:'HERCULES-CORONA BOREALIS GREAT WALL (PROPOSED)',dist:10000000000,color:0x8a7aaa,
+  feat:'由伽瑪射線暴的分布推論出來的超巨大結構。批評者認為樣本選擇偏差嚴重、統計上不穩固,尺度也超過標準宇宙學預期的均勻性上限。此處標為「提出中/爭議」,不與史隆長城等量齊觀',
+  rows:[['距離','約 100 億光年',2],['尺度','約 100 億光年',2],['來源','Horvath+ 2014, A&A 561, L12',1],['狀態','提出中 · 高度爭議',3]]},
+ {id:'horizon',zh:'可觀測宇宙邊緣',en:'EDGE OF THE OBSERVABLE UNIVERSE',dist:46500000000,color:0xffffff,
+  feat:'共動距離下的粒子視界:半徑約 465 億光年、直徑約 930 億光年。⚠️這是共動距離,不是「光走了 138 億年」的那個 138 億光年,兩者常被混為一談',
+  rows:[['共動半徑','約 465 億光年',2],['光行時半徑','約 138 億光年',2],['來源','Gott+ 2005, ApJ 624, 463;宇宙學參數 Planck Collaboration 2020, A&A 641, A6',1]]}
 ];
 
 
@@ -454,7 +782,61 @@ const FEAT_EN={
  lmc:'A satellite galaxy of the Milky Way, visible to the naked eye from the southern hemisphere.',
  smc:'A satellite galaxy of the Milky Way.',
  m31:'The largest galaxy in the Local Group, approaching the Milky Way at about 110 km/s.',
- m33:'The third-largest galaxy in the Local Group.'
+ m33:'The third-largest galaxy in the Local Group.',
+ ngc6822:"An irregular dwarf galaxy, discovered by E. E. Barnard in 1884.",
+ ic10:"The only starburst dwarf galaxy in the Local Group, hidden behind the plane of the Milky Way.",
+ ic1613:"Very little dust, which makes it a benchmark field for calibrating the cosmic distance ladder.",
+ wlm:"One of the most isolated members of the Local Group \u2014 it has barely interacted with anything.",
+ sgrdsph:"Currently being torn apart by the Milky Way; its tidal stream now wraps right around our galaxy.",
+ umin:"Almost purely old stars, and heavily dominated by dark matter.",
+ draco:"One of the highest known mass-to-light ratios of any galaxy.",
+ sculptor:"The first dwarf spheroidal ever found, discovered in 1938.",
+ fornax:"One of the few Milky Way satellites that carries its own globular clusters.",
+ leo1:"One of the most distant Milky Way satellites, and it kept forming stars until relatively late.",
+ leo2:"A dwarf spheroidal made up almost entirely of old stars.",
+ carina:"Its stars formed in several distinct bursts rather than all at once.",
+ sextans:"So faint on the sky that it was only discovered in 1990.",
+ phoenix:"A transition type, between a dwarf irregular and a dwarf spheroidal.",
+ m110:"A satellite of Andromeda that still holds young stars in its core.",
+ m32:"A compact elliptical hugging Andromeda; its outer stars may already have been stripped away.",
+ ngc147:"An Andromeda satellite, paired with NGC 185.",
+ ngc185:"One of the few dwarf elliptical satellites still showing signs of star formation.",
+ sgrastar:"The supermassive black hole at the very centre of the Milky Way, about 4.3 million solar masses. This is the Event Horizon Telescope image released in 2022.",
+ m42:"The closest large stellar nursery to us — visible to the naked eye.",
+ carneb:"Bigger and brighter than Orion; it hosts Eta Carinae, a star on the edge of exploding.",
+ m16:"Home of the Hubble photograph known as the Pillars of Creation.",
+ m1:"The wreckage of the supernova recorded by Chinese and Japanese astronomers in 1054.",
+ m45:"A young blue cluster visible to the naked eye — the Seven Sisters.",
+ m13:"Hundreds of thousands of ancient stars in one ball — the target of the 1974 Arecibo message.",
+ m44:"One of the nearest open clusters; the ancients used its clarity to forecast the weather.",
+ m57:"The shell of gas blown off by a dying star like our Sun.",
+ m27:"The first planetary nebula ever discovered, in 1764.",
+ m8:"A giant star-forming region toward Sagittarius.",
+ m20:"Dust lanes cut it into three lobes; red emission and blue reflection sit side by side.",
+ omegacen:"The largest globular cluster in the Milky Way — possibly the stripped core of a swallowed dwarf galaxy.",
+ helix:"The closest bright planetary nebula, nicknamed the Eye of God.",
+ m4:"One of the nearest globular clusters, containing some extremely old white dwarfs.",
+ m22:"One of the brightest globular clusters visible from the northern hemisphere.",
+ lg:"The Milky Way, Andromeda and dozens of dwarf galaxies. At this scale the whole Local Group is just one dot.",
+ sculptgrp:"One of the nearest galaxy groups to us; its lead actor is the starburst galaxy NGC 253.",
+ m81:"A group dominated by M81 and M82, which are tugging at each other.",
+ centa:"The nearest giant elliptical galaxy; its central black hole drives a powerful radio jet.",
+ m83:"Part of the same group as Centaurus A; published distances span 14.7–16.0 million ly.",
+ virgo:"The gravitational heart of the Virgo Supercluster, with some 1,300 galaxies. M87 hosts the first black hole ever photographed.",
+ fornaxcl:"The second-richest nearby cluster in the southern sky.",
+ cencl:"One of the major members of the Laniakea Supercluster.",
+ hydracl:"Together with the Centaurus Cluster it forms the Hydra–Centaurus Supercluster.",
+ norma:"A huge mass concentration hidden behind the plane of the Milky Way, pulling our whole Local Group toward it.",
+ perseuscl:"The brightest cluster in X-rays; its hot gas rings with extremely low-frequency sound waves.",
+ comacl:"Where Fritz Zwicky first inferred the existence of dark matter, in 1933.",
+ lgc:'We are here. At this scale the entire Local Group is smaller than a single dot.',
+ virgosc:'The supercluster our Local Group belongs to, centred gravitationally on the Virgo Cluster. Since Laniakea was proposed it is understood as one lobe of a larger structure rather than an independent supercluster.',
+ laniakea:'Our home supercluster, mapped from the flow field of galaxy peculiar velocities; the Great Attractor sits at the bottom of its gravitational basin. Its boundary is a flow watershed, not a density edge.',
+ bootesvoid:'A vast, near-empty region over three hundred million light-years across. Not truly empty — about 60 galaxies are known inside it.',
+ sloanwall:'A giant wall of galaxies found by the Sloan Digital Sky Survey. It is genuinely an overdensity, though whether it counts as one single structure is still debated.',
+ eridanus:'A huge low-density region toward the CMB Cold Spot. Later work argues it is not enough to explain the Cold Spot, and the conclusion remains disputed.',
+ hcbwall:'An enormous structure inferred from the distribution of gamma-ray bursts. Critics argue the sample suffers severe selection bias and is not statistically robust, and that its size exceeds the homogeneity limit standard cosmology predicts. Shown here as proposed and disputed, not on a par with the Sloan Great Wall.',
+ horizon:'The particle horizon in comoving distance: about 46.5 billion light-years in radius, 93 billion across. Note this is a comoving distance, not the 13.8 billion light-years of light-travel time — the two are constantly confused.'
 };
 /* 示意層固定列(英文) */
 const ROWS_EN={
@@ -463,7 +845,61 @@ const ROWS_EN={
  lmc:[['Distance','162,000 ly',1],['Method','Eclipsing binaries, 49.59 kpc ±1%',1],['Reference','Pietrzyński+ 2019, Nature 567, 200',1],['Diameter','~15,200 ly',2]],
  smc:[['Distance','204,000 ly',1],['Method','Eclipsing binaries, 62.44 kpc ±1.5%',1],['Reference','Graczyk+ 2020, ApJ 904, 13',1],['Diameter','~9,400 ly',2]],
  m31:[['Distance','2.48 million ly',1],['Method','Cepheids, 761 kpc ±1.5%',1],['Reference','Li+ 2021, ApJ 920, 84',1],['Diameter','~144,000 ly',2]],
- m33:[['Distance','2.74 million ly',1],['Method','Cepheids, 840 kpc ±1.3%',1],['Reference','Breuval+ 2023, ApJ 951, 118',1],['Diameter','~48,000 ly',2]]
+ m33:[['Distance','2.74 million ly',1],['Method','Cepheids, 840 kpc ±1.3%',1],['Reference','Breuval+ 2023, ApJ 951, 118',1],['Diameter','~48,000 ly',2]],
+ ngc6822:[['Distance',"1.5 million ly",1],['Method',"Cepheids (near-IR)",1],['Reference',"Gieren+ 2006, ApJ 647, 1056",1],['Diameter',"~6,000 ly",2]],
+ ic10:[['Distance',"2.59 million ly",1],['Method',"TRGB",1],['Reference',"Tully+ 2006, AJ 132, 729",1],['Diameter',"~6,000 ly",2]],
+ ic1613:[['Distance',"2.46 million ly",1],['Method',"Cepheids + RR Lyrae",1],['Reference',"Bernard+ 2010, ApJ 712, 1259",1],['Diameter',"~11,600 ly",2]],
+ wlm:[['Distance',"3.04 million ly",1],['Method',"TRGB",1],['Reference',"McConnachie+ 2005, MNRAS 356, 979",1]],
+ sgrdsph:[['Distance',"85,000 ly",1],['Method',"RGB tip",1],['Reference',"Monaco+ 2004, MNRAS 353, 874",1]],
+ umin:[['Distance',"250,000 ly",1],['Method',"RR Lyrae / CMD",1],['Reference',"Carrera+ 2002, AJ 123, 3199",1],['Diameter',"~2,300 ly",2]],
+ draco:[['Distance',"250,000 ly",1],['Method',"RR Lyrae",1],['Reference',"Bonanos+ 2004, AJ 127, 861",1],['Diameter',"~1,100 ly",2]],
+ sculptor:[['Distance',"280,000 ly",1],['Method',"RR Lyrae (near-IR)",1],['Reference',"Pietrzy\u0144ski+ 2008, AJ 135, 1993",1],['Diameter',"~1,200 ly",2]],
+ fornax:[['Distance',"480,000 ly",1],['Method',"TRGB (near-IR)",1],['Reference',"Pietrzy\u0144ski+ 2009, AJ 138, 459",1],['Diameter',"~3,800 ly",2]],
+ leo1:[['Distance',"830,000 ly",1],['Method',"TRGB",1],['Reference',"Bellazzini+ 2004, MNRAS 354, 708",1],['Diameter',"~2,800 ly",2]],
+ leo2:[['Distance',"760,000 ly",1],['Method',"TRGB",1],['Reference',"Bellazzini+ 2005, MNRAS 360, 185",1],['Diameter',"~1,400 ly",2]],
+ carina:[['Distance',"340,000 ly",1],['Method',"TRGB (near-IR)",1],['Reference',"Pietrzy\u0144ski+ 2009, AJ 138, 459",1],['Diameter',"~2,000 ly",2]],
+ sextans:[['Distance',"280,000 ly",1],['Method',"RR Lyrae / TRGB",1],['Reference',"Lee+ 2009, ApJ 703, 692",1],['Diameter',"~4,300 ly",2]],
+ phoenix:[['Distance',"1.35 million ly",1],['Method',"TRGB",1],['Reference',"Hidalgo+ 2009, ApJ 705, 704",1]],
+ m110:[['Distance',"2.69 million ly",1],['Method',"TRGB",1],['Reference',"McConnachie+ 2005, MNRAS 356, 979",1],['Diameter',"~2,600 ly",2]],
+ m32:[['Distance',"2.63 million ly",1],['Method',"RR Lyrae / pulsating variables",1],['Reference',"Fiorentino+ 2010, ApJ 708, 817",1],['Diameter',"~2,600 ly",2]],
+ ngc147:[['Distance',"2.2 million ly",1],['Method',"TRGB",1],['Reference',"McConnachie+ 2005, MNRAS 356, 979",1],['Diameter',"~8,100 ly",2]],
+ ngc185:[['Distance',"2.01 million ly",1],['Method',"TRGB",1],['Reference',"McConnachie+ 2005, MNRAS 356, 979",1],['Diameter',"~6,700 ly",2]],
+ sgrastar:[['Type',"Supermassive black hole",1],['Distance',"26,700 ly",1],['Method',"S2 stellar orbit, IR interferometry",1],['Reference',"GRAVITY Collaboration 2019, A&A 625, L10",1]],
+ m42:[['Type',"Emission nebula",1],['Distance',"1,270 ly",1],['Method',"VLBA trigonometric parallax of YSOs",1],['Reference',"Kounkel+ 2017, ApJ 834, 142",1],['Diameter',"~24 ly",2]],
+ carneb:[['Type',"Emission nebula",1],['Distance',"7,700 ly",1],['Method',"Gaia EDR3 parallax, O-star members",1],['Reference',"Davidson+ 2021, arXiv:2103.07922",1]],
+ m16:[['Type',"Emission nebula",1],['Distance',"5,760 ly",1],['Method',"Gaia DR2 cluster parallax (NGC 6611)",1],['Reference',"Cantat-Gaudin & Anders 2020, A&A 633, A99",1],['Diameter',"~134 ly",2]],
+ m1:[['Type',"Supernova remnant",1],['Distance',"6,500 ly",1],['Method',"VLBI radio parallax of the pulsar",1],['Reference',"Yao+ 2023, ApJ 951, 55",1],['Diameter',"~13 ly",2]],
+ m45:[['Type',"Open cluster",1],['Distance',"443 ly",1],['Method',"Gaia parallax",1],['Reference',"Gaia Collaboration 2018, A&A 616, A10",1],['Diameter',"~9.9 ly",2]],
+ m13:[['Type',"Globular cluster",1],['Distance',"24,200 ly",1],['Method',"Gaia EDR3 + HST combined solution",1],['Reference',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['Diameter',"~232 ly",2]],
+ m44:[['Type',"Open cluster",1],['Distance',"607 ly",1],['Method',"Gaia DR2 parallax",1],['Reference',"Gaia Collaboration 2018, A&A 616, A10",1],['Diameter',"~21 ly",2]],
+ m57:[['Type',"Planetary nebula",1],['Distance',"2,570 ly",1],['Method',"Gaia EDR3 central-star parallax",1],['Reference',"Gaia Collaboration 2021, A&A 649, A1",1],['Diameter',"~0.9 ly",2]],
+ m27:[['Type',"Planetary nebula",1],['Distance',"1,360 ly",1],['Method',"HST FGS trigonometric parallax",1],['Reference',"Benedict+ 2003, AJ 126, 2549",1],['Diameter',"~2.7 ly",2]],
+ m8:[['Type',"Emission nebula",1],['Distance',"4,350 ly",1],['Method',"Gaia DR2 cluster parallax (NGC 6530)",1],['Reference',"Kuhn+ 2019, ApJ 870, 32",1]],
+ m20:[['Type',"Emission + reflection nebula",1],['Distance',"4,100 ly",1],['Method',"Gaia DR2 cluster kinematics",1],['Reference',"Kuhn+ 2019, ApJ 870, 32",1],['Diameter',"~33 ly",2]],
+ omegacen:[['Type',"Globular cluster",1],['Distance',"17,700 ly",1],['Method',"Gaia EDR3 + HST combined solution",1],['Reference',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['Diameter',"~187 ly",2]],
+ helix:[['Type',"Planetary nebula",1],['Distance',"655 ly",1],['Method',"Gaia EDR3 central-star parallax",1],['Reference',"Gaia Collaboration 2021, A&A 649, A1",1],['Diameter',"~2.6 ly",2]],
+ m4:[['Type',"Globular cluster",1],['Distance',"6,030 ly",1],['Method',"Gaia EDR3 + HST combined solution",1],['Reference',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['Diameter',"~46 ly",2]],
+ m22:[['Type',"Globular cluster",1],['Distance',"10,760 ly",1],['Method',"Gaia EDR3 + HST combined solution",1],['Reference',"Baumgardt & Vasiliev 2021, MNRAS 505, 5957",1],['Diameter',"~75 ly",2]],
+ lg:[['Distance','0 — this is where we are',1]],
+ sculptgrp:[['Distance',"10.1 million ly",1],['Method',"TRGB",1],['Reference',"Karachentsev+ 2003, A&A 404, 93",1]],
+ m81:[['Distance',"11.8 million ly",1],['Method',"Cepheids (HST Key Project)",1],['Reference',"Freedman+ 1994, ApJ 427, 628",1]],
+ centa:[['Distance',"12.4 million ly",1],['Method',"Combined TRGB / PNLF / SBF / Cepheids",1],['Reference',"Harris, Rejkuba & Harris 2010, PASA 27, 457",1]],
+ m83:[['Distance',"14.7 million ly",1],['Method',"Cepheids (VLT)",1],['Reference',"Thim+ 2003, ApJ 590, 256",1]],
+ virgo:[['Distance',"53.8 million ly",1],['Method',"Surface brightness fluctuations",1],['Reference',"Mei+ 2007, ApJ 655, 144",1]],
+ fornaxcl:[['Distance',"65 million ly",1],['Method',"Surface brightness fluctuations",1],['Reference',"Blakeslee+ 2009, ApJ 694, 556",1]],
+ cencl:[['Distance',"145 million ly",1],['Method',"Hubble flow (redshift, H₀ = 70 km/s/Mpc)",2],['Reference',"紅移:Smith+ 2011, MNRAS 410, 1797",1]],
+ hydracl:[['Distance',"173 million ly",1],['Method',"Hubble flow (redshift, H₀ = 70 km/s/Mpc)",2],['Reference',"紅移:Lah+ 2014, ApJ 797, 82",1]],
+ norma:[['Distance',"227 million ly",1],['Method',"Hubble flow (redshift, H₀ = 70 km/s/Mpc)",2],['Reference',"紅移:Fairall+ 2014, MNRAS 445, 4335",1]],
+ perseuscl:[['Distance',"240 million ly",1],['Method',"Hubble flow (redshift, H₀ = 70 km/s/Mpc)",2],['Reference',"紅移:Boschin+ 2018, MNRAS 481, 1507",1]],
+ comacl:[['Distance',"335 million ly",1],['Method',"Hubble flow (redshift, H₀ = 70 km/s/Mpc)",2],['Reference',"紅移:den Brok+ 2018, A&A 609, A72",1]],
+ lgc:[['Distance','0 — this is where we are',1],['Diameter','~10 million ly',2]],
+ virgosc:[['Diameter','~110 million ly',2],['Note','A commonly cited figure; definitional rather than a single measurement',2]],
+ laniakea:[['Diameter','~520 million ly',1],['Mass','~10^17 solar masses',2],['Reference','Tully+ 2014, Nature 513, 71',1]],
+ bootesvoid:[['Distance','~700 million ly',2],['Diameter','~330 million ly',2],['Reference','Kirshner+ 1981, ApJ 248, L57',1]],
+ sloanwall:[['Distance','~1.0 billion ly (z~0.08)',2],['Length','~1.37 billion ly',2],['Reference','Gott+ 2005, ApJ 624, 463',1]],
+ eridanus:[['Distance','~3 billion ly',2],['Diameter','~1.8 billion ly',2],['Reference','Szapudi+ 2015, MNRAS 450, 288',1],['Status','Disputed',3]],
+ hcbwall:[['Distance','~10 billion ly',2],['Scale','~10 billion ly',2],['Reference','Horvath+ 2014, A&A 561, L12',1],['Status','Proposed - heavily disputed',3]],
+ horizon:[['Comoving radius','~46.5 billion ly',2],['Light-travel radius','~13.8 billion ly',2],['Reference','Gott+ 2005, ApJ 624, 463; cosmology from Planck Collaboration 2020, A&A 641, A6',1]]
 };
 /* 資料出處分級:1=觀測值(實測)、2=推導值(由觀測推算或模型)、3=藝術想像(不存在該影像) */
 const PROV={
@@ -481,6 +917,9 @@ SRC_EN[SRC_SKETCH]='Illustrative layer: structure and distances from NASA public
 SRC_EN[SRC_MW_ART]='Milky Way structure: artist impression by NASA/JPL-Caltech/ESO/R. Hurt (public domain). We are inside the Milky Way, so no real top-down photograph of it exists — this is a rendering of the structural model that observations imply.';
 SRC_EN[SRC_GALPOS]='Directions: ICRS RA/Dec from SIMBAD, retrieved '+ASTRO_DATE+'. Distances: the distance paper cited on each card. Diameters are derived: SIMBAD optical major-axis angular size × that distance.';
 SRC_EN[SRC_STARPOS]='Positions and distances: SIMBAD TAP (RA/Dec/parallax, mostly Gaia DR3), retrieved '+ASTRO_DATE+'. Converted to true 3-D heliocentric ecliptic J2000 directions and cross-checked against an independent astropy implementation (max error 0.039 arcsec).';
+SRC_EN[SRC_MWPOS]='Directions: ICRS RA/Dec from SIMBAD, retrieved '+ASTRO_DATE+'. Distances and methods are the papers cited on each card. Diameters are derived: SIMBAD optical major-axis angular size x that distance.';
+SRC_EN[SRC_SUPPOS]='Directions: ICRS RA/Dec from SIMBAD, retrieved '+ASTRO_DATE+'. Nearby groups use measured distances (TRGB / Cepheids / surface brightness fluctuations); the far clusters use Hubble-flow redshift distances (H0 = 70 km/s/Mpc). Each card states which.';
+SRC_EN[SRC_COSMIC]='Distances and sizes come from the papers cited on each structure card. This layer is drawn as concentric distance shells and does not claim true sky directions; the cosmic-web backdrop is a simulation, not an observation.';
 const srcT=v=>LANG==='en'?(SRC_EN[v]||v):v;
 /* 介面字串 */
 const UI={
@@ -493,7 +932,8 @@ const UI={
  moonsOn:['衛星:開','MOONS: ON'],moonsOff:['衛星:關','MOONS: OFF'],
  dwarfsOn:['矮行星:開','DWARFS: ON'],dwarfsOff:['矮行星:關','DWARFS: OFF'],
  namesOn:['名稱:開','NAMES: ON'],namesOff:['名稱:關','NAMES: OFF'],
- upStellar:['星際 ↑','INTERSTELLAR ↑'],upGalaxy:['銀河 ↑','GALAXY ↑'],upGroup:['星系群 ↑','LOCAL GROUP ↑'],
+ upStellar:['星際 ↑','INTERSTELLAR ↑'],upMWIn:['銀河系內 ↑','INSIDE THE GALAXY ↑'],upGalaxy:['銀河 ↑','GALAXY ↑'],
+ upGroup:['星系群 ↑','LOCAL GROUP ↑'],upSuper:['超星團 ↑','SUPERCLUSTER ↑'],upCosmic:['大尺度結構 ↑','LARGE-SCALE STRUCTURE ↑'],
  tex:['貼圖','Textures'],
  recal:['重新校正','RECALIBRATE'],
  calTitle:['先讓系統認識你的手','Let the system learn your hand'],
@@ -505,6 +945,18 @@ const UI={
  tagExo:['EXOPLANET SYSTEM','EXOPLANET SYSTEM'],
  tagGalaxy:['MILKY WAY · 銀河俯瞰(藝術想像圖)','MILKY WAY · TOP VIEW (ARTIST IMPRESSION)'],
  tagGroup:['LOCAL GROUP · 本星系群(真實方位)','LOCAL GROUP (TRUE SKY DIRECTIONS)'],
+ tagMWIn:['INSIDE THE MILKY WAY · 銀河系內的星雲與星團(真實方位)','INSIDE THE MILKY WAY · NEBULAE & CLUSTERS (TRUE SKY DIRECTIONS)'],
+ tagSuper:['VIRGO / LANIAKEA · 本星系群之外(真實方位)','VIRGO / LANIAKEA · BEYOND THE LOCAL GROUP (TRUE SKY DIRECTIONS)'],
+ tagCosmic:['LARGE-SCALE STRUCTURE · 大尺度結構(同心距離殼層)','LARGE-SCALE STRUCTURE (CONCENTRIC DISTANCE SHELLS)'],
+ /* 這段就是直接在介面上回答「銀河系裡的其他星系呢」 */
+ mwInLabel:['這一層沒有其他星系,都是星雲與星團','No galaxies in here — only nebulae and clusters'],
+ sunHereMW:['太陽在中心(我們的視角)','THE SUN IS AT THE CENTRE (our vantage point)'],
+ noGalaxyNote:['。⚠️銀河系內沒有其他星系:星系是恆星的集合體,銀河系本身就是一個星系,它裡面裝的是星雲(氣體塵埃雲)與星團(恆星群)。最近的鄰居星系要再往外一層才看得到',
+   '. Note: there are no other galaxies inside the Milky Way. A galaxy is a collection of stars and the Milky Way is one — what it holds are nebulae (clouds of gas and dust) and star clusters. The nearest neighbouring galaxies are one scale layer further out.'],
+ hubbleFlowNote:[';遠處星系團的距離由紅移經哈伯定律推算(H₀=70 km/s/Mpc),不是幾何實測',
+   '. Distances to the far clusters are inferred from redshift via the Hubble law (H₀ = 70 km/s/Mpc) — they are not geometric measurements.'],
+ cosmicNote:['。這一層不宣稱真實天球方位:長城與空洞的方向在這種壓縮尺度畫不準,故改以我們為中心的同心距離殼層呈現;背景宇宙網為模擬示意,不是觀測影像',
+   '. This layer does not claim true sky directions — at this compression the orientation of walls and voids cannot be drawn faithfully, so it is shown as concentric distance shells centred on us. The cosmic web backdrop is a simulation, not an observation.'],
  sunLabel:['太陽 SUN','SUN'],
  sunFeat:['我們的恆星。捏合放大或按還原=回太陽系','Our star. Pinch to zoom in, or press RESET, to return to the Solar System.'],
  sunPlanets:['8 顆','8'],
@@ -1140,35 +1592,123 @@ const veil=document.getElementById('veil');
      方位:真實赤經/赤緯(SIMBAD)轉黃道單位向量,所以「M31 在哪個方向」是真的。
      徑向:16 萬~274 萬光年跨 17 倍,等比會讓麥哲倫雲全部擠在原點,故對數壓縮(卡片有標)。
      外觀:改用真實觀測影像貼片(銀河系除外——沒有俯瞰照片,用標明的藝術想像圖)。 */
-  function buildGroup(){
-    const g=new THREE.Group();
-    const bodies=[];
-    const rOfLy=ly=>ly<=0?0:0.95+2.85*Math.log10(ly/140000)/Math.log10(2740000/140000);
-    LOCAL_GROUP.forEach((s,i)=>{
-      const a=ASTRO_GAL[s.id];
-      const R=rOfLy(s.dist);
+  /* 共用的「真實天球方位」層建構器:本星系群 / 銀河系內 / 超星團三層走同一條路徑,
+     差別只有資料表、來源標註、徑向壓縮範圍,以及有沒有觀測影像。
+     有影像=貼真實觀測影像;沒影像=光點+名稱標籤(卡片註明尚無可用影像)。 */
+  const bandEN=b=>b.replace('可見光 + Hα','Visible + Hα').replace('可見光(雙色合成)','Visible (2-colour)')
+    .replace('無線電(1.3 mm)','Radio (1.3 mm)').replace('紅外(假色)','Infrared (false colour)')
+    .replace('藝術想像圖','Artist impression').replace('可見光','Visible').replace('紅外','Infrared');
+  function buildSkyLayer(list,astro,srcConst,opt){
+    opt=opt||{};
+    const g=new THREE.Group(),bodies=[];
+    const ds=list.map(s=>s.dist).filter(d=>d>0);
+    const dMin=Math.min.apply(null,ds),dMax=Math.max.apply(null,ds);
+    const rMin=opt.rMin||0.78,rMax=opt.rMax||3.85;
+    const span=Math.log10(dMax/dMin)||1;
+    /* 徑向對數壓縮:這幾層動輒跨兩三個數量級,等比會讓近的全部擠在原點(卡片有標) */
+    const rOfLy=ly=>ly<=0?0:rMin+(rMax-rMin)*Math.log10(ly/dMin)/span;
+    list.forEach(s=>{
+      const a=astro[s.id],R=rOfLy(s.dist);
       // 場景 (x,y,z) = 黃道 (x, z, y):黃道面 = 場景 XZ 平面,與太陽系層同一個面
       const posV=a?new THREE.Vector3(a.u[0]*R,a.u[2]*R,a.u[1]*R):new THREE.Vector3(0,0,0);
-      const m=GAL_IMG[s.id];
-      const size=m?m.size:0.45;
-      const img=galSprite(s.id,size);img.position.copy(posV);g.add(img);
+      const m=(!s.noImg)&&GAL_IMG[s.id];
+      const size=m?m.size:0.22;
+      if(m){const img=galSprite(s.id,size);img.position.copy(posV);g.add(img)}
       // 影像底下墊一點柔光,遠看仍有「一個亮點」的辨識度,近看是影像本身
-      const gl=glowSprite(s.color,size*0.42);gl.position.copy(posV);gl.material.opacity=0.55;g.add(gl);
-      const visR=size*0.5;                        // 影像半徑:焦點縮放與名稱標籤都用它
-      const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(visR,0.34),8,6),new THREE.MeshBasicMaterial({visible:false}));
+      const gl=glowSprite(s.color,m?size*0.42:size*1.5);gl.position.copy(posV);
+      gl.material.opacity=m?0.55:0.85;g.add(gl);
+      const visR=m?size*0.5:0.16;                 // 影像半徑:焦點縮放與名稱標籤都用它
+      const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(visR,0.3),8,6),new THREE.MeshBasicMaterial({visible:false}));
       hit.position.copy(posV);g.add(hit);
-      const bi=bodies.length;hit.userData.bi=bi;
+      hit.userData.bi=bodies.length;
       const isArt=m&&m.kind==='art';
       bodies.push({visR:visR,card:{zh:s.zh,en:s.en,
         tags:[isArt?3:1,2],
-        feat:lz(()=>L(s.feat,FEAT_EN[s.id]).replace(/\.$/,'')+T(isArt?'artImgSuffix':'realImgSuffix')+T('sketchSuffix')),
-        src:lz(()=>srcT(isArt?SRC_MW_ART:SRC_GALPOS)+' · '+T('imgCredit')+': '+m.cr+' ('+m.lic+')'),
+        feat:lz(()=>L(s.feat,FEAT_EN[s.id]||s.feat).replace(/\.$/,'')
+          +(m?T(isArt?'artImgSuffix':'realImgSuffix'):'。'+T('noImage'))
+          +T('sketchSuffix')+(opt.noteKey?T(opt.noteKey):'')),
+        src:lz(()=>srcT(isArt?SRC_MW_ART:srcConst)+(m?(' · '+T('imgCredit')+': '+m.cr+' ('+m.lic+')'):'')),
         rows:lz(()=>{
           const base=(LANG==='en'?(ROWS_EN[s.id]||s.rows):s.rows).slice();
           if(a)base.push([T('raLbl'),a.ra.toFixed(3)+'°',1],[T('decLbl'),(a.dec>=0?'+':'')+a.dec.toFixed(3)+'°',1]);
-          if(m)base.push([T('bandLbl'),LANG==='en'?m.band.replace('可見光 + Hα','Visible + Hα').replace('可見光(雙色合成)','Visible (2-colour)').replace('可見光','Visible').replace('紅外(假色)','Infrared (false colour)').replace('藝術想像圖','Artist impression'):m.band,isArt?3:1]);
+          if(m)base.push([T('bandLbl'),LANG==='en'?bandEN(m.band):m.band,isArt?3:1]);
           return base;
         })},mesh:hit});
+    });
+    g.userData.bodies=bodies;
+    return g;
+  }
+  /* ---------- 本星系群 ----------
+     方位:真實赤經/赤緯(SIMBAD)轉黃道單位向量,所以「M31 在哪個方向」是真的。
+     成員 2026-08-31 從 5 個補到 23 個(補上矮星系與 M31 的伴星系)。 */
+  function buildGroup(){
+    return buildSkyLayer(LOCAL_GROUP,ASTRO_GAL,SRC_GALPOS,{rMin:0.75,rMax:3.9});
+  }
+  /* ---------- 銀河系內部:星雲、星團、銀心 ----------
+     這一層是用來回答「銀河系裡的其他星系呢」:答案是沒有。
+     銀河系本身就是一個星系,它裡面裝的是星雲與星團。太陽在原點(我們的視角)。 */
+  function buildMWIn(){
+    const g=buildSkyLayer(MW_INSIDE,ASTRO_MW,SRC_MWPOS,{rMin:0.7,rMax:3.6,noteKey:'noGalaxyNote'});
+    g.add(glowSprite(0x00d9ff,0.34));                       // 太陽=我們的位置
+    const sl=labelSprite(T('sunHereMW'),'#00d9ff');sl.position.y=0.52;g.add(sl);
+    const nl=labelSprite(T('mwInLabel'),'#8fb8d8');nl.position.y=-0.62;g.add(nl);
+    return g;
+  }
+  /* ---------- 本星系群之外:室女座 / 拉尼亞凱亞尺度 ---------- */
+  function buildSuper(){
+    return buildSkyLayer(SUPER_GROUP,ASTRO_SUP,SRC_SUPPOS,{rMin:0.8,rMax:3.9,noteKey:'hubbleFlowNote'});
+  }
+  /* ---------- 大尺度結構 ----------
+     刻意不宣稱真實天球方位(這種壓縮尺度畫不準),改成以我們為中心的同心距離殼層。
+     背景的宇宙網是程序生成的模擬示意,卡片與頁面標籤都寫明不是觀測影像。 */
+  function buildCosmic(){
+    const g=new THREE.Group(),bodies=[];
+    const ds=COSMIC.map(s=>s.dist).filter(d=>d>0);
+    const dMin=Math.min.apply(null,ds),dMax=Math.max.apply(null,ds);
+    const span=Math.log10(dMax/dMin)||1;
+    const rOf=ly=>ly<=0?0:0.55+3.35*Math.log10(ly/dMin)/span;
+    // 宇宙網(模擬示意):沿隨機節點之間灑點形成纖維,不對應任何真實巡天資料
+    const N=4200,pos=[],col=[];
+    const c1=new THREE.Color(0x9fc4ff),c2=new THREE.Color(0xffe0b0);
+    let seed=20260831;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+    const nodes=[];
+    for(let i=0;i<34;i++){
+      const r=0.6+3.3*Math.pow(rnd(),0.7),th=rnd()*Math.PI*2,ph=Math.acos(2*rnd()-1);
+      nodes.push(new THREE.Vector3(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph)*0.55,r*Math.sin(ph)*Math.sin(th)));
+    }
+    for(let i=0;i<N;i++){
+      const A=nodes[(rnd()*nodes.length)|0],B=nodes[(rnd()*nodes.length)|0];
+      const t=rnd(),sp=0.16*(1-Math.abs(2*t-1));   // 中段鬆、端點緊 → 看起來像纖維連到節點
+      const p=A.clone().lerp(B,t);
+      p.x+=(rnd()-0.5)*sp;p.y+=(rnd()-0.5)*sp;p.z+=(rnd()-0.5)*sp;
+      if(p.length()>3.95)continue;
+      pos.push(p.x,p.y,p.z);
+      const c=rnd()<0.3?c2:c1,f=0.45+0.55*rnd();
+      col.push(c.r*f,c.g*f,c.b*f);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    g.add(new THREE.Points(geo,new THREE.PointsMaterial({size:0.022,vertexColors:true,transparent:true,
+      opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false})));
+    COSMIC.forEach(s=>{
+      const R=rOf(s.dist);
+      if(R>0){                                     // 距離殼層:一圈細環,躺在黃道面上
+        const seg=128,rp=[];
+        for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2;rp.push(R*Math.cos(a),0,R*Math.sin(a))}
+        const rg=new THREE.BufferGeometry();
+        rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
+        g.add(new THREE.Line(rg,new THREE.LineBasicMaterial({color:s.color,transparent:true,opacity:0.34})));
+      }
+      // 標記沿 +X 一字排開(本層不宣稱方位);上下交錯是為了讓名稱標籤不互相擠掉
+      const posV=new THREE.Vector3(R,(bodies.length%2?-1:1)*0.22,0);
+      const gl=glowSprite(s.color,R>0?0.3:0.42);gl.position.copy(posV);gl.material.opacity=0.9;g.add(gl);
+      const hit=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6),new THREE.MeshBasicMaterial({visible:false}));
+      hit.position.copy(posV);g.add(hit);hit.userData.bi=bodies.length;
+      bodies.push({visR:0.2,card:{zh:s.zh,en:s.en,tags:[2,3],
+        feat:lz(()=>L(s.feat,FEAT_EN[s.id]||s.feat).replace(/\.$/,'')+T('cosmicNote')),
+        src:lz(()=>srcT(SRC_COSMIC)),
+        rows:lz(()=>(LANG==='en'?(ROWS_EN[s.id]||s.rows):s.rows).slice())},mesh:hit});
     });
     g.userData.bodies=bodies;
     return g;
@@ -1185,7 +1725,13 @@ const veil=document.getElementById('veil');
       }
     });
   }
-  const MODE_TAG=()=>({solar:T('tagSolar'),stellar:T('tagStellar'),exo:T('tagExo'),galaxy:T('tagGalaxy'),group:T('tagGroup')});
+  const MODE_TAG=()=>({solar:T('tagSolar'),stellar:T('tagStellar'),exo:T('tagExo'),mwin:T('tagMWIn'),
+    galaxy:T('tagGalaxy'),group:T('tagGroup'),super:T('tagSuper'),cosmic:T('tagCosmic')});
+  /* 尺度層由內到外的順序,換層一律走這條鏈,不要再各處手寫 if/else */
+  const FLATLAYER=()=>(MODE==='galaxy'||MODE==='group'||MODE==='mwin'||MODE==='super'||MODE==='cosmic');
+  const MODE_CHAIN=['solar','stellar','mwin','galaxy','group','super','cosmic'];
+  const modeStep=(m,d)=>MODE_CHAIN[MODE_CHAIN.indexOf(m)+d]||null;
+  const UPKEY={solar:'upStellar',stellar:'upMWIn',mwin:'upGalaxy',galaxy:'upGroup',group:'upSuper',super:'upCosmic'};
   function setMode(mode,star){
     veil.style.opacity='1';
     setTimeout(()=>{
@@ -1198,7 +1744,10 @@ const veil=document.getElementById('veil');
       if(mode==='solar')sysGroup=buildSolar();
       else if(mode==='stellar')sysGroup=buildStellar();
       else if(mode==='exo')sysGroup=buildExo(star);
+      else if(mode==='mwin')sysGroup=buildMWIn();
       else if(mode==='galaxy')sysGroup=buildGalaxy();
+      else if(mode==='super')sysGroup=buildSuper();
+      else if(mode==='cosmic')sysGroup=buildCosmic();
       else sysGroup=buildGroup();
       sysGroup.position.set(0,0,0);
       rig.add(sysGroup);
@@ -1207,14 +1756,14 @@ const veil=document.getElementById('veil');
       applyLayerVisibility();
       buildNameLabels();
       sphereScale=1;scaleVel=0;rig.scale.set(1,1,1);
-      spinX=(mode==='galaxy'||mode==='group')?0.9:BASE_TILT;spinY=0;velX=0;velY=(mode==='solar')?BASE_VY:0.02;
+      spinX=(mode==='galaxy'||mode==='group'||mode==='mwin'||mode==='super'||mode==='cosmic')?0.9:BASE_TILT;spinY=0;velX=0;velY=(mode==='solar')?BASE_VY:0.02;
       scaleTag.textContent=MODE_TAG()[mode]+(star?(' · '+star.en):'');
       document.getElementById('tourBtn').style.display=(mode==='solar')?'':'none';
       document.getElementById('moonBtn').style.display=(mode==='solar')?'':'none';
       document.getElementById('dwarfBtn').style.display=(mode==='solar')?'':'none';
       const up=document.getElementById('upBtn');
-      up.textContent=mode==='solar'?T('upStellar'):mode==='stellar'?T('upGalaxy'):mode==='galaxy'?T('upGroup'):'';
-      up.style.display=(mode==='exo'||mode==='group')?'none':'';
+      up.textContent=UPKEY[mode]?T(UPKEY[mode]):'';
+      up.style.display=(mode==='exo'||mode==='cosmic')?'none':'';
       updateCard();
       modeCool=performance.now()+900;
       veil.style.opacity='0';
@@ -1254,7 +1803,7 @@ const veil=document.getElementById('veil');
   window.__relang=function(){
     scaleTag.textContent=MODE_TAG()[MODE]+(exoStar?(' · '+exoStar.en):'');
     const up=document.getElementById('upBtn');
-    up.textContent=MODE==='solar'?T('upStellar'):MODE==='stellar'?T('upGalaxy'):MODE==='galaxy'?T('upGroup'):'';
+    up.textContent=UPKEY[MODE]?T(UPKEY[MODE]):'';
     buildNameLabels();
   };
   function updateNameLabels(){
@@ -1448,9 +1997,8 @@ const veil=document.getElementById('veil');
        這樣「飛近 → 退回」是同一顆按鈕的兩段,不會一按就被丟出整個尺度層。 */
     if(focusZoom>0||focusBi>=0){window.__exitFocus(false);hoverIdx=-1;velX=0;velY=BASE_VY;spinX=BASE_TILT;spinY=0;return}
     if(MODE==='exo'){setMode('stellar');return}
-    if(MODE==='stellar'){setMode('solar');return}
-    if(MODE==='galaxy'){setMode('stellar');return}
-    if(MODE==='group'){setMode('galaxy');return}
+    const back=modeStep(MODE,-1);
+    if(back){setMode(back);return}
     focusBi=-1;selIdx=-1;hoverIdx=-1;updateCard();clearPan();
     sphereScale=1;scaleVel=0;velX=0;velY=BASE_VY;spinX=BASE_TILT;spinY=0;
   };
@@ -1462,9 +2010,8 @@ const veil=document.getElementById('veil');
     applyLayerVisibility();
   };
   window.goUpScale=function(){
-    if(MODE==='solar')setMode('stellar');
-    else if(MODE==='stellar')setMode('galaxy');
-    else if(MODE==='galaxy')setMode('group');
+    const nx=modeStep(MODE,1);
+    if(nx)setMode(nx);
   };
 
   /* ---------- 免鏡頭電影式導覽(scripted scale tour) ----------
@@ -1596,7 +2143,7 @@ const veil=document.getElementById('veil');
       spinY+=velY*dt;spinX+=velX*dt;
     }
     if(spinX<TILT_MIN){spinX=TILT_MIN;if(velX<0)velX=0}
-    if(spinX>TILT_MAX+((MODE==='galaxy'||MODE==='group')?0.35:0)){spinX=TILT_MAX+((MODE==='galaxy'||MODE==='group')?0.35:0);if(velX>0)velX=0}
+    if(spinX>TILT_MAX+(FLATLAYER()?0.35:0)){spinX=TILT_MAX+(FLATLAYER()?0.35:0);if(velX>0)velX=0}
     rig.rotation.y=spinY;rig.rotation.x=spinX;
     const cardOpen=(hoverIdx>=0||selIdx>=0||tourIdx>=0);
     // 各尺度自身動態
@@ -1701,14 +2248,10 @@ const veil=document.getElementById('veil');
     }else if(nowP>modeCool){
     // 連續縮放跨尺度(遊戲式 LOD):縮到底=上一層,放大到頂=下一層
       if(cs<0.32&&sphereScale<0.33){
-        if(MODE==='solar')setMode('stellar');
-        else if(MODE==='stellar')setMode('galaxy');
-        else if(MODE==='galaxy')setMode('group');
-        else if(MODE==='exo')setMode('stellar');
+        if(MODE==='exo')setMode('stellar');
+        else{const nx=modeStep(MODE,1);if(nx)setMode(nx)}
       }else if(cs>5.6&&sphereScale>5.5){
-        if(MODE==='stellar')setMode('solar');
-        else if(MODE==='galaxy')setMode('stellar');
-        else if(MODE==='group')setMode('galaxy');
+        {const pv=modeStep(MODE,-1);if(pv&&MODE!=='exo')setMode(pv)}
       }
     }
     updateNameLabels();
