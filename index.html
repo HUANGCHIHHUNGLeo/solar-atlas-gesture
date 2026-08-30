@@ -1652,6 +1652,9 @@ const veil=document.getElementById('veil');
     g.add(glowSprite(0x00d9ff,0.34));                       // 太陽=我們的位置
     const sl=labelSprite(T('sunHereMW'),'#00d9ff');sl.position.y=0.52;g.add(sl);
     const nl=labelSprite(T('mwInLabel'),'#8fb8d8');nl.position.y=-0.62;g.add(nl);
+    /* 這兩張是貼在原點的世界座標字卡:飛近某個星雲時 rig 會放大,它們會跟著脹到蓋住標題列。
+       用 onBeforeRender 自己判斷倍率,拉近檢視時就收起來(這時該讀的是那個天體的資料卡)。 */
+    [sl,nl].forEach(o=>{o.onBeforeRender=function(){this.visible=(rig?rig.scale.x:1)<2.2}});
     return g;
   }
   /* ---------- 本星系群之外:室女座 / 拉尼亞凱亞尺度 ---------- */
