@@ -124,6 +124,24 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 #nameLayer .nlab.on{display:block}
 #nameLayer .nlab.sel{color:#fff;text-shadow:0 0 10px rgba(0,217,255,1)}
 @media (max-width:640px){#nameLayer .nlab{font-size:9px;letter-spacing:1px}}
+/* ===== 指向游標(2026-08-30) =====
+   Leo 實機回報「還是常常不知道我想指哪裡」。實測根因:pickBody 是對天體網格做 raycast,
+   1280x800 桌機視野下全畫面只有 9.96% 面積可命中(火衛一等效半徑 8.6px、月球 16.8px),
+   其餘 90% 指過去完全沒有任何視覺回饋 = 盲指。所有成熟隔空互動都會畫游標,這裡補上。 */
+#gcur{position:fixed;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;z-index:8;
+  pointer-events:none;opacity:0;transition:opacity .18s linear;will-change:transform,opacity}
+#gcur.on{opacity:1}
+#gcur svg{display:block;overflow:visible}
+#gcur .cring{fill:none;stroke:rgba(127,220,255,.5);stroke-width:1.2}
+#gcur .cdot{fill:rgba(127,220,255,.9)}
+#gcur .ctick{stroke:rgba(127,220,255,.65);stroke-width:1.2;stroke-linecap:round}
+#gcur .cprog{fill:none;stroke:#ffb347;stroke-width:2.4;stroke-linecap:round;
+  transform:rotate(-90deg);transform-origin:38px 38px;filter:drop-shadow(0 0 4px rgba(255,179,71,.8))}
+#gcur.snap .cring{stroke:rgba(0,217,255,.95);stroke-width:1.8}
+#gcur.snap .cdot{fill:#fff}
+#gcur.lock .cring{stroke:#ffb347;stroke-width:2}
+#gcur.lock .cdot{fill:#ffb347}
+@media (max-width:640px){#gcur{width:88px;height:88px;margin:-44px 0 0 -44px}}
 #ghud{position:fixed;left:8px;top:calc(64px + env(safe-area-inset-top));z-index:9;white-space:pre;
   font-family:'Share Tech Mono',monospace;font-size:9px;line-height:1.6;color:#8f8;
   background:rgba(0,0,0,.55);border:1px solid rgba(0,255,120,.3);padding:6px 8px;border-radius:2px;pointer-events:none}
@@ -138,6 +156,15 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 
 <div class="core"><canvas id="glCanvas"></canvas></div>
 <div id="nameLayer"></div>
+<div id="gcur"><svg viewBox="0 0 76 76" width="100%" height="100%">
+  <circle class="cring" cx="38" cy="38" r="15"></circle>
+  <circle class="cprog" cx="38" cy="38" r="21" stroke-dasharray="131.95" stroke-dashoffset="131.95"></circle>
+  <line class="ctick" x1="38" y1="18" x2="38" y2="25"></line>
+  <line class="ctick" x1="38" y1="51" x2="38" y2="58"></line>
+  <line class="ctick" x1="18" y1="38" x2="25" y2="38"></line>
+  <line class="ctick" x1="51" y1="38" x2="58" y2="38"></line>
+  <circle class="cdot" cx="38" cy="38" r="2.2"></circle>
+</svg></div>
 <div id="veil"></div>
 <div id="scaleTag">SOLAR SYSTEM</div>
 <button id="langBtn" type="button">EN</button>
@@ -493,6 +520,41 @@ let raycaster=null,camera3=null,renderer3=null,scene3=null;
 let rig=null;               // 旋轉+縮放載體
 let sysGroup=null;          // 目前尺度的內容(位移=焦點對中)
 let pickables=[];           // 目前尺度可指選物件
+/* ===== 選中＝發光,不是反白(Leo 2026-08-30 回報)=====
+   舊版 halo 是一顆 1.5x 半徑的實心加色球(MeshBasicMaterial + Additive),整顆天體被均勻加亮
+   → 看起來就是「反白」,而且貼圖細節被洗掉。改成 fresnel 邊緣光:只在輪廓邊緣發亮,
+   中心 alpha→0,貼圖完全不受影響。BackSide 讓亮邊落在天體外緣。 */
+const HALO_VS='varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vP=mv.xyz;gl_Position=projectionMatrix*mv;}';
+const HALO_FS='uniform vec3 uC;uniform float uO;uniform float uP;varying vec3 vN;varying vec3 vP;void main(){float f=1.0-abs(dot(normalize(vN),normalize(-vP)));f=pow(clamp(f,0.0,1.0),uP);gl_FragColor=vec4(uC,f*uO);}';
+function mkHalo(r,color,seg){
+  const m=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color(color)},uO:{value:0},uP:{value:2.2}},
+    vertexShader:HALO_VS,fragmentShader:HALO_FS,transparent:true,blending:THREE.AdditiveBlending,
+    depthWrite:false,depthTest:true,side:THREE.BackSide});
+  // 動畫迴圈沿用 .material.opacity 控強度,轉發到 uniform,不動既有呼叫端
+  Object.defineProperty(m,'opacity',{get(){return m.uniforms.uO.value},set(v){m.uniforms.uO.value=v},configurable:true});
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,seg||16,Math.max(10,Math.round((seg||16)*0.7))),m);
+  mesh.renderOrder=3;
+  return mesh;
+}
+/* 通用選取輝光:一顆 billboard 環形漸層(中心透明,不洗貼圖)。
+   星際/銀河/本星系群那幾層的天體只有隱形 hit 球、根本沒有 halo,選中時完全沒回饋;
+   這顆共用 sprite 讓「所有尺度」都有一致的發光,而且全場只多兩個 draw call,手機不掉幀。 */
+let hovRing=null,selRing=null;
+function ringTex(){
+  const S=128,c=document.createElement('canvas');c.width=c.height=S;
+  const g=c.getContext('2d'),gr=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+  // 窄環:貼著天體外緣一圈光,不做成把天體包住的光球(第一版太厚,海王星的環直徑是本體兩倍)
+  gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(0.52,'rgba(255,255,255,0)');
+  gr.addColorStop(0.63,'rgba(255,255,255,0.9)');gr.addColorStop(0.72,'rgba(255,255,255,0.22)');
+  gr.addColorStop(0.88,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,S,S);
+  const t=new THREE.CanvasTexture(c);t.needsUpdate=true;return t;
+}
+function mkRing(color){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex(),color:color,transparent:true,
+    opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
+  s.renderOrder=4;s.visible=false;return s;
+}
 let BODIES=[];              // 目前尺度資料卡註冊表
 let solarCache=null;        // 太陽系場景快取(貼圖重,不銷毀)
 let solarRefs=null;         // {planetNodes,moonNodes,dwarfNodes,...}
@@ -505,6 +567,7 @@ const veil=document.getElementById('veil');
   renderer3.setPixelRatio(Math.min(devicePixelRatio,2));
   camera3=new THREE.PerspectiveCamera(42,1,0.1,120);camera3.position.z=8.2;
   scene3=new THREE.Scene();
+  hovRing=mkRing(0x7fdcff);selRing=mkRing(0x00d9ff);scene3.add(hovRing);scene3.add(selRing);
   raycaster=new THREE.Raycaster();
   raycaster.params.Points={threshold:0.18};
   const texLoader=new THREE.TextureLoader();
@@ -602,8 +665,7 @@ const veil=document.getElementById('veil');
         const ring=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({map:tex('2k_saturn_ring_alpha.png'),transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));
         ring.rotation.x=Math.PI/2-0.45;mesh.add(ring);
       }
-      const halo=new THREE.Mesh(new THREE.SphereGeometry(pr*1.5,20,14),
-        new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+      const halo=mkHalo(pr*1.55,0x7fdcff,20);
       mesh.add(halo);
       const w=0;
       pivot.rotation.y=helioLon(p.id,simJD)*DEG;   // 真實日心黃經
@@ -627,8 +689,7 @@ const veil=document.getElementById('veil');
       const mmesh=new THREE.Mesh(new THREE.SphereGeometry(mr,20,14),
         new THREE.MeshStandardMaterial({color:m.color,roughness:0.9,metalness:0}));
       mmesh.position.x=mOrbR;mPivot.add(mmesh);
-      const mhalo=new THREE.Mesh(new THREE.SphereGeometry(mr*1.8,14,10),
-        new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+      const mhalo=mkHalo(mr*1.8,0x7fdcff,14);
       mmesh.add(mhalo);
       const card={zh:m.zh,en:m.en,feat:lz(()=>L(m.feat,FEAT_EN[m.id])+T('moonSchematic')),src:lz(()=>srcT(m.src)),
         rows:[['直徑',m.diam?m.diam+' km':'—'],['質量',m.mass21?m.mass21+' ×10²¹ kg':'—'],['距母星',m.distP?m.distP+' ×10³ km':'—'],['公轉週期',m.orbit?m.orbit+' 天':'—'],['自轉週期',m.rot?m.rot+' 小時':'—'],['平均溫度',m.temp?m.temp+' °C':'—']]};
@@ -646,8 +707,7 @@ const veil=document.getElementById('veil');
       const mesh=new THREE.Mesh(new THREE.SphereGeometry(pr,24,18),
         new THREE.MeshStandardMaterial({color:d.color,roughness:0.9,metalness:0}));
       mesh.position.x=orbR;pivot.add(mesh);
-      const halo=new THREE.Mesh(new THREE.SphereGeometry(pr*1.8,14,10),
-        new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+      const halo=mkHalo(pr*1.8,0xffb347,14);
       mesh.add(halo);
       const card={zh:d.zh,en:d.en,feat:lz(()=>L(d.feat,FEAT_EN[d.id])),src:lz(()=>srcT(d.src)+T('ephemSrcDw')),
         rows:lz(()=>[['直徑',d.diam+' km'],['質量',d.mass+' ×10²⁴ kg'],['日距',d.dist+' ×10⁶ km'],['公轉週期',d.orbit+' 天'],['自轉週期',d.rot+' 小時'],['平均溫度',d.temp+' °C'],['衛星數',d.moons],['日心黃經',helioLon(d.id,simJD).toFixed(1)+'°']])};
@@ -718,8 +778,7 @@ const veil=document.getElementById('veil');
       const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,26,18),
         new THREE.MeshStandardMaterial({color:col,roughness:0.85,metalness:0}));
       mesh.position.x=orbR;pivot.add(mesh);
-      const halo=new THREE.Mesh(new THREE.SphereGeometry(size*1.9,14,10),
-        new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+      const halo=mkHalo(size*1.9,0x7fdcff,14);
       mesh.add(halo);
       const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(size*3,0.14),8,6),new THREE.MeshBasicMaterial({visible:false}));
       mesh.add(hit);
@@ -918,6 +977,58 @@ const veil=document.getElementById('veil');
     const hits=raycaster.intersectObjects(vis,false);
     return hits.length?hits[0].object.userData.bi:-1;
   };
+  /* 目標吸附:螢幕空間「最近且在閾值內」。取代純 raycast 的原因見 #gcur 註解——
+     raycast 命中面積等於天體在螢幕上的實際像素,小天體只有 8~17px,手抖必失。
+     這裡把每顆可見天體投影到螢幕,有效半徑 = max(實際半徑*1.35, MINR),
+     選距離最近的一顆;上一幀已鎖定的目標半徑再乘 MAG_HYST(遲滯),密集區不會左右亂跳。 */
+  const _mv=new THREE.Vector3(),_mv2=new THREE.Vector3(),_mup=new THREE.Vector3(0,1,0);
+  const MAG_HYST=1.45;
+  /* 把共用輝光 sprite 擺到第 bi 顆天體上。世界尺寸取「天體半徑 × k」與「螢幕最小 30px 換算」較大者,
+     小衛星也看得見光圈;sprite 環形貼圖峰值在 0.3×size 處,故 size = k*r/0.3。 */
+  const _rv=new THREE.Vector3();
+  function driveRing(ring,bi,baseOp,k,puls){
+    if(bi<0||!BODIES[bi]){ring.material.opacity+= -ring.material.opacity*0.25;
+      if(ring.material.opacity<0.01){ring.visible=false;ring.material.opacity=0}return}
+    const obj=BODIES[bi].mesh||BODIES[bi].hit;if(!obj){ring.visible=false;return}
+    let vis=true,p=obj;while(p){if(p.visible===false){vis=false;break}p=p.parent}
+    if(!vis){ring.visible=false;ring.material.opacity=0;return}
+    obj.getWorldPosition(_rv);ring.position.copy(_rv);
+    const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+    const wr=gr*(rig.scale.x||1);
+    const dist=camera3.position.distanceTo(_rv);
+    const wpp=2*dist*Math.tan(camera3.fov*Math.PI/360)/Math.max(1,canvas.clientHeight); // 每像素世界單位
+    const size=Math.max(k*wr,26*wpp)/0.315;
+    ring.scale.set(size,size,1);
+    ring.visible=true;
+    const tgt=Math.max(0,baseOp+puls);
+    ring.material.opacity+=(tgt-ring.material.opacity)*0.22;
+  }
+  window.pickBodyMag=function(cx,cy,prevBi){
+    if(!camera3||!BODIES.length)return null;
+    const r=canvas.getBoundingClientRect(),W=r.width,H=r.height;
+    const MINR=Math.max(30,Math.min(W,H)*0.052);
+    let best=-1,bestScore=1e9,bx=0,by=0,br=0,brad=0;
+    for(let i=0;i<BODIES.length;i++){
+      const b=BODIES[i],obj=b.hit||b.mesh;if(!obj)continue;
+      let vis=true,p=obj;while(p){if(p.visible===false){vis=false;break}p=p.parent}
+      if(!vis)continue;
+      obj.getWorldPosition(_mv);
+      const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+      _mv2.copy(_mv).addScaledVector(_mup,gr*(rig.scale.x||1));
+      _mv.project(camera3);_mv2.project(camera3);
+      if(_mv.z>1||_mv.z<-1)continue;
+      const sx=r.left+(_mv.x*0.5+0.5)*W,sy=r.top+(-_mv.y*0.5+0.5)*H;
+      const sy2=r.top+(-_mv2.y*0.5+0.5)*H;
+      const px=Math.abs(sy-sy2);
+      let rad=Math.max(px*1.35,MINR);
+      if(i===prevBi)rad*=MAG_HYST;
+      const d=Math.hypot(cx-sx,cy-sy);
+      if(d>rad)continue;
+      const score=d/rad-(i===prevBi?0.28:0);   // 正規化距離比較,大小天體公平;遲滯讓現行目標佔優
+      if(score<bestScore){bestScore=score;best=i;bx=sx;by=sy;br=Math.max(px,10);brad=rad}
+    }
+    return best<0?null:{bi:best,x:bx,y:by,r:br,rad:brad,d:Math.hypot(cx-bx,cy-by)};
+  };
   window.selectBody=function(bi){
     if(bi<0){selIdx=-1;if(MODE==='solar')focusBi=-1;updateCard();return}
     const b=BODIES[bi];
@@ -1110,10 +1221,19 @@ const veil=document.getElementById('veil');
     BODIES.forEach((b,i)=>{
       if(b.halo){
         const on=(i===hoverIdx||i===selIdx||(tourIdx>=0&&solarRefs&&solarRefs.bodies[i]===b&&b.tourOn));
-        b.halo.material.opacity+=(((on?0.42:0)+(i===selIdx?pulse:0))-b.halo.material.opacity)*0.2;
+        // fresnel 邊緣光比舊的實心加亮暗,強度上調;選中比 hover 再亮一階
+        const lvl=on?(i===selIdx?0.8:0.45):0;
+        b.halo.material.opacity+=((lvl+(i===selIdx?pulse:0))-b.halo.material.opacity)*0.2;
       }
       if(b.glow)b.glow.material.opacity=(i===hoverIdx||i===selIdx)?1:0.85;
     });
+    /* 選中發光(全尺度通用):hover 微亮、選中更亮並脈動。
+       跟太陽自己的橘金光暈區分靠顏色(這裡是 HUD 青)+ 脈動節奏。 */
+    if(hovRing&&selRing){
+      const bt=nowP/1000;
+      driveRing(hovRing,(hoverIdx>=0&&hoverIdx!==selIdx)?hoverIdx:-1,0.34,1.28,0);
+      driveRing(selRing,selIdx,0.62,1.40,0.11*Math.sin(bt*3.4));
+    }
     // 焦點對中(solar):sysGroup 平移讓焦點天體落在旋轉/縮放原點
     if(MODE==='solar'){
       let target=null;
@@ -1473,8 +1593,39 @@ function runLoop(landmarker){
   const ctx=skel.getContext('2d');
   const mkMotionF=()=>new OneEuroFilter(30,1.0,0.007);
   const mkPinchF=()=>new OneEuroFilter(30,1.5,0.25,1.0);
-  const fPx=mkMotionF(),fPy=mkMotionF(),fHx=mkMotionF(),fHy=mkMotionF(),fPinch=mkPinchF(),fTx=mkMotionF(),fTy=mkMotionF();
+  /* 指尖(食指尖)專用濾波:比一般動作濾波更平滑但不遲鈍。
+     mincutoff 1.0→0.55(靜止時抖動砍半),beta 0.007→0.014(快速移動時反而更跟手,補回響應)。
+     指向游標是給眼睛看的,1px 抖動都看得見,跟「拿手掌轉星球」的需求不同,所以另設一組。 */
+  const mkPointF=()=>new OneEuroFilter(30,0.55,0.014);
+  const fPx=mkMotionF(),fPy=mkMotionF(),fHx=mkMotionF(),fHy=mkMotionF(),fPinch=mkPinchF(),fTx=mkPointF(),fTy=mkPointF();
   const FILTERS=[fPx,fPy,fHx,fHy,fPinch,fTx,fTy];
+  /* ===== 指向游標 =====
+     CUR_DEAD:死區,指尖位移小於此不搬游標(消掉最後一點肉眼可見的抖)
+     MAG_PULL:吸附強度上限,游標往目標中心被拉過去的比例(視覺上「黏住」)
+     POINT_GAIN:可及範圍補償——指尖在鏡頭畫面裡實際只走中間約 80%,不補的話螢幕四邊指不到 */
+  const CUR_DEAD=1.1,MAG_PULL=0.42,POINT_GAIN=1.14;
+  const gcur=document.getElementById('gcur');
+  const gcurProg=gcur.querySelector('.cprog');
+  const PROG_LEN=2*Math.PI*21;
+  let curX=null,curY=null,curOn=false;
+  function showCur(on){if(curOn!==on){curOn=on;gcur.classList.toggle('on',on);if(!on){curX=curY=null;gcur.classList.remove('snap','lock');window.__cur={on:false}}}}
+  function drawCur(sx,sy,prog,snap,lock,rx,ry){
+    if(curX==null){curX=sx;curY=sy}
+    else if(Math.hypot(sx-curX,sy-curY)>CUR_DEAD){curX=sx;curY=sy}
+    gcur.style.transform='translate('+curX.toFixed(1)+'px,'+curY.toFixed(1)+'px)';
+    gcurProg.style.strokeDashoffset=(PROG_LEN*(1-Math.max(0,Math.min(1,prog)))).toFixed(2);
+    gcur.classList.toggle('snap',!!snap&&!lock);
+    gcur.classList.toggle('lock',!!lock);
+    showCur(true);
+    window.__cur={x:+curX.toFixed(1),y:+curY.toFixed(1),rawX:+(rx==null?sx:rx).toFixed(1),rawY:+(ry==null?sy:ry).toFixed(1),
+      prog:+Math.max(0,Math.min(1,prog)).toFixed(3),snap:!!snap,lock:!!lock,on:true};
+  }
+  // 鏡頭正規化座標 → 螢幕座標(含鏡像與可及範圍補償)
+  function toScreen(tx,ty){
+    const g=(v)=>Math.max(0,Math.min(1,(v-0.5)*POINT_GAIN+0.5));
+    return [g(1-tx)*innerWidth,g(ty)*innerHeight];
+  }
+  window.__toScreen=toScreen;
   // GRAB_ON/GRAB_OFF/SCALE_K 改由 CAL 提供(見上方校正說明),每幀取當下值,校正完立即生效
   const SMOOTH=0.6;
   const K_GRAB=8.0,K_PALM=6.5;
@@ -1588,6 +1739,7 @@ function runLoop(landmarker){
       if(hoverIdx>=0){hoverIdx=-1;updateCard()}
       hoverSince=0;tapDone=false;btnHover=null;btnFired=false; // 手離開畫面要清 dwell 狀態,否則同一顆按鈕再也按不到
       handWasMissing=false;clearReleaseGrace();HAND.reset();
+      showCur(false);
       for(const f of FILTERS)f.reset();
       gtxt.textContent='NO HAND';gtxt.className='';gpinch.textContent='--';
       if(DEBUG)drawDbg(null,0,0,dt);
@@ -1614,7 +1766,7 @@ function runLoop(landmarker){
       biDistS+=SMOOTH*(bd-biDistS);
       sphereScale=clS(biScale0*biDistS/Math.max(biDist0,1e-6));
       gpinch.textContent=hinfo[0].pinch.toFixed(2)+'/'+hinfo[1].pinch.toFixed(2);
-      gtxt.textContent='BI-SCALE';gtxt.className='grab';
+      showCur(false);gtxt.textContent='BI-SCALE';gtxt.className='grab';
       pinchS=prevPinchS=null;vEX=vEY=0;
       gscaleEl.textContent=sphereScale.toFixed(2);
       return;
@@ -1637,6 +1789,7 @@ function runLoop(landmarker){
     fisted=h.extAvg<(fisted?FIST_OFF:FIST_ON)&&h.pinch<0.7&&h.ext8<1.35&&!pointish;
     const GS=window.__gstate={pinch:+pinchS.toFixed(3),raw:+h.pinch.toFixed(3),ext8:+h.ext8.toFixed(3),ext12:+h.ext12.toFixed(3),tipRoot:+h.tipRoot.toFixed(3),pointish,fisted,grabbing:false,pointing:false,scale:sphereScale,GRAB_ON:+GRAB_ON.toFixed(3),GRAB_OFF:+GRAB_OFF.toFixed(3)}; // 食指伸直=指向姿勢,絕不是拳(否則指向按鈕會被誤判成 FIST)
     if(fisted){
+      showCur(false);
       if(grabbing){grabbing=false;dragging=false;clearReleaseGrace()}
       palmTracking=false;hoverSince=0;tapDone=false;btnHover=null;btnFired=false;
       gtxt.textContent='FIST · IDLE';gtxt.className='';
@@ -1677,7 +1830,7 @@ function runLoop(landmarker){
         if(Math.abs(dP)>=RATIO_DEADZONE)sphereScale=clS(sphereScale*Math.exp(dP*SCALE_K));
         grabPinch0=pinchS;
       }
-      gtxt.textContent='GRAB';gtxt.className='grab';
+      showCur(false);gtxt.textContent='GRAB';gtxt.className='grab';
     }else{
       /* 舊式:ext8>1.6 && ext12<1.15 && pinch>GRAB_OFF——食指朝鏡頭前伸時 ext8 與 pinch 一起塌陷,
          整個指向就消失(Leo 回報的「手指變不能點」同一個根因)。改用耐投影塌陷的 pointish */
@@ -1685,7 +1838,7 @@ function runLoop(landmarker){
       GS.pointing=pointing;
       if(pointing){
         palmTracking=false;vEX=vEY=0;
-        const sx=(1-h.tx)*innerWidth,sy=h.ty*innerHeight;
+        const _s=toScreen(h.tx,h.ty),sx=_s[0],sy=_s[1];
         let onBtn=null;
         for(const b of airBtns){
           if(b.style.display==='none')continue;
@@ -1701,19 +1854,39 @@ function runLoop(landmarker){
             onBtn.classList.add('fire');setTimeout(()=>onBtn.classList.remove('fire'),350);
             logEv('BTN '+onBtn.dataset.act);
           }
+          {const r=onBtn.getBoundingClientRect();
+           drawCur(r.left+r.width/2,r.top+r.height/2,(now-btnSince)/(DWELL_MS+120),true,btnFired)}
           gtxt.textContent='BTN '+onBtn.dataset.act.toUpperCase();gtxt.className='grab';
         }else{
           btnHover=null;btnFired=false;
-          const hitI=pickBody(sx,sy);
+          /* 指選順序:先精確 raycast(指尖真的落在天體上就選它),打空才用螢幕空間吸附。
+             反過來會出事——指在火星本體上時,離指尖更近的火衛二會把選取搶走(實測到的迴歸)。 */
+          const mag=pickBodyMag(sx,sy,hoverIdx);
+          const rawI=pickBody(sx,sy);
+          const hitI=(rawI>=0)?rawI:(mag?mag.bi:-1);
           if(hitI!==hoverIdx){hoverIdx=hitI;hoverSince=now;tapDone=false;updateCard()}
           if(hitI>=0){
             if(!tapDone&&now-hoverSince>DWELL_MS){tapDone=true;pulseAt=performance.now();stopTour();selectBody(hitI);logEv('LOCK '+bodyLabel(hitI))}
+            // 磁吸:游標被目標中心拉過去,越靠近拉越多(視覺上黏住,但仍看得出自己指在哪一側)
+            let px=sx,py=sy;
+            if(mag&&mag.bi===hitI){
+              /* 拉力在有效半徑內幾乎固定(看得出被吸),只在最外 15% 淡出,避免進出目標時游標跳一下。
+                 早一版用「越近拉越多」是反的:邊緣時 d 最大反而拉力→0,等於沒吸附(實測拉力 0.3px)。 */
+              const t=Math.max(0,Math.min(1,mag.d/Math.max(mag.rad,1)));
+              const fade=t<=0.85?1:(1-(t-0.85)/0.15);
+              const k=MAG_PULL*fade;
+              px=sx+(mag.x-sx)*k;py=sy+(mag.y-sy)*k;
+            }
+            // 鎖定後進度環淡掉(滿格環一直疊在天體光暈上太雜),改用琥珀準星表示已鎖定
+            drawCur(px,py,tapDone?0:(now-hoverSince)/DWELL_MS,true,tapDone,sx,sy);
             gtxt.textContent=(tapDone?'LOCK ':'POINT ')+bodyLabel(hitI);gtxt.className='palm';
           }else{
+            drawCur(sx,sy,0,false,false);
             gtxt.textContent='POINT';gtxt.className='palm';
           }
         }
       }else{
+        showCur(false);
         airBtns.forEach(b=>b.classList.remove('hot'));btnHover=null;btnFired=false;
         if(hoverIdx>=0){hoverIdx=-1;updateCard()}
         hoverSince=0;tapDone=false;
