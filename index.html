@@ -62,6 +62,9 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 
 /* 隔空/實體按鈕列(右側直排) */
 #airBtns{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:11px}
+#realOrbNote{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:36px;z-index:5;max-width:min(560px,86vw);
+  padding:7px 12px;border:1px solid rgba(127,220,255,.32);border-radius:3px;background:rgba(4,12,20,.72);
+  color:#9fe9ff;font-size:11px;line-height:1.6;letter-spacing:.03em;text-align:center;pointer-events:none}
 .ab{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#7fdcff;
   background:rgba(0,217,255,.05);border:1px solid rgba(0,217,255,.4);border-radius:3px;
   padding:11px 12px;cursor:pointer;min-width:96px;transition:box-shadow .15s,background .15s,color .15s}
@@ -212,9 +215,11 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <button class="ab" data-act="dwarfs" id="dwarfBtn">矮行星:開</button>
   <button class="ab" data-act="names" id="nameBtn">名稱:開</button>
   <button class="ab" data-act="time" id="timeBtn">時間:即時</button>
+  <button class="ab" data-act="realorb" id="realOrbBtn">距離:可視</button>
   <button class="ab" data-act="up" id="upBtn">星際 ↑</button>
   <button class="ab" data-act="recal" id="recalBtn" style="display:none">重新校正</button>
 </div>
+<div id="realOrbNote">軌道距離＝真實線性比例(以海王星對齊外緣)。行星大小仍為誇大，否則會小到看不見也點不到。</div>
 
 <div id="calBox">
   <div id="calTitle">先讓系統認識你的手</div>
@@ -640,6 +645,9 @@ let focusZoom=0;
    沒有錨點時 G 維持 0 = 繞畫面中心縮放(畫面中心的世界點不動),行為與舊版相同。 */
 let panLocal=null;          // 無焦點時的 sysGroup 位移(錨點縮放累積出來的)
 let zoomAnchorBi=-1,zoomAnchorAt=0;
+let realOrbT=0,realOrbWant=0;   // 0=可視(對數壓縮距離) 1=真實線性距離比例
+window.__realOrb=()=>({t:+realOrbT.toFixed(3),want:realOrbWant});
+window.__orbDump=()=>(BODIES||[]).filter(b=>b.isPlanet).map(b=>({id:b.pid,x:+b.anchor.position.x.toFixed(3),vis:+b.orbVis.toFixed(3),real:+b.orbReal.toFixed(3)}));
 const ZOOM_ANCHOR_GRACE=1500;
 function setZoomAnchor(bi){if(bi>=0){zoomAnchorBi=bi;zoomAnchorAt=performance.now()}}
 function keepZoomAnchor(){if(zoomAnchorBi>=0)zoomAnchorAt=performance.now()}  // 縮放進行中續命(手勢捏合會讓 hover 消失)
@@ -711,6 +719,89 @@ const veil=document.getElementById('veil');
     t.anisotropy=Math.min(4,renderer3.capabilities.getMaxAnisotropy());return t};
   if(renderer3.outputColorSpace!==undefined&&THREE.SRGBColorSpace!==undefined)renderer3.outputColorSpace=THREE.SRGBColorSpace;
   else if(renderer3.outputEncoding!==undefined&&THREE.sRGBEncoding!==undefined)renderer3.outputEncoding=THREE.sRGBEncoding;
+
+  /* ---------- 輕量 bloom(自寫,不依賴 EffectComposer) ----------
+     學自 Gaia Sky / 100,000 Stars 的加性輝光處理:恆星與日冕靠真 bloom 溢光,
+     取代原本只有貼片假光暈的做法。管線=主場景→RT→亮度閾值(半解析度)→
+     分離高斯兩趟→加性合成回畫面。alpha 保留主場景的,不破壞 canvas 透明背景。 */
+  const BLOOM=(function(){
+    const quadGeo=new THREE.BufferGeometry();
+    quadGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+    quadGeo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));
+    const quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+    const mk=(fs,uni)=>new THREE.ShaderMaterial({uniforms:uni,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false,transparent:true});
+    const matBright=mk(
+      'uniform sampler2D tD;uniform float thr,knee;varying vec2 vUv;'+
+      'void main(){vec4 c=texture2D(tD,vUv);'+
+      'float l=dot(c.rgb,vec3(0.2126,0.7152,0.0722));'+
+      'float s=clamp((l-thr)/max(knee,1e-4),0.0,1.0);s=s*s*(3.0-2.0*s);'+  // smoothstep 軟膝,避免硬邊
+      'gl_FragColor=vec4(c.rgb*s,1.0);}',
+      {tD:{value:null},thr:{value:0.35},knee:{value:0.25}});
+    const matBlur=mk(
+      'uniform sampler2D tD;uniform vec2 dir;varying vec2 vUv;'+
+      'void main(){vec3 s=texture2D(tD,vUv).rgb*0.227027;'+
+      's+=texture2D(tD,vUv+dir*1.3846).rgb*0.316216;'+
+      's+=texture2D(tD,vUv-dir*1.3846).rgb*0.316216;'+
+      's+=texture2D(tD,vUv+dir*3.2308).rgb*0.070270;'+
+      's+=texture2D(tD,vUv-dir*3.2308).rgb*0.070270;'+
+      'gl_FragColor=vec4(s,1.0);}',
+      {tD:{value:null},dir:{value:new THREE.Vector2()}});
+    /* RT 內一律是線性工作色彩空間;raw ShaderMaterial 三方不會自動注入 colorspace_fragment,
+       所以最後這一趟必須自己做 linear→sRGB,否則整個畫面會偏暗(星點會直接消失)。 */
+    const matComp=mk(
+      'uniform sampler2D tS,tB;uniform float k;varying vec2 vUv;'+
+      'vec3 lin2srgb(vec3 c){return mix(1.055*pow(max(c,vec3(0.0)),vec3(0.41666))-0.055,c*12.92,step(c,vec3(0.0031308)));}'+
+      'void main(){vec4 s=texture2D(tS,vUv);vec3 b=texture2D(tB,vUv).rgb;'+
+      'vec3 o=s.rgb+b*k;'+
+      'gl_FragColor=vec4(lin2srgb(o),max(s.a,dot(b,vec3(0.3333))*k));}',   // alpha 也吃一點,溢光才會出現在透明背景上
+      {tS:{value:null},tB:{value:null},k:{value:0.85}});
+    const quad=new THREE.Mesh(quadGeo,matBright);
+    const quadScene=new THREE.Scene();quadScene.add(quad);
+    const opt={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat};
+    let rtS=null,rtA=null,rtB=null,W=0,H=0;
+    const draw=(mat,target)=>{quad.material=mat;renderer3.setRenderTarget(target);renderer3.clear();renderer3.render(quadScene,quadCam)};
+    /* 弱裝置直接不開:記憶體少或視窗小(多為手機)時,bloom 的填充率代價不划算。
+       其餘裝置先開,再由 note() 的連續慢幀守門決定要不要降級。 */
+    let enabled=!((navigator.deviceMemory&&navigator.deviceMemory<=4)||Math.min(innerWidth,innerHeight)<520);
+    let slowFrames=0;
+    return {
+      get enabled(){return enabled},
+      set enabled(v){enabled=!!v},
+      setStrength(v){matComp.uniforms.k.value=v},
+      note(ms){ // 效能守門:連續慢幀自動降級關掉 bloom,行動裝置不會被拖垮
+        if(!enabled)return;
+        if(window.__bloomForce)return;   // QA/對照用:鎖住不自動降級
+        if(ms>34){if(++slowFrames>45){enabled=false;if(window.__bloomOff)window.__bloomOff()}}
+        else slowFrames=Math.max(0,slowFrames-1);
+      },
+      render(scene,cam){
+        const sz=renderer3.getDrawingBufferSize(new THREE.Vector2());
+        const w=Math.max(2,sz.x|0),h=Math.max(2,sz.y|0);
+        if(!enabled){renderer3.setRenderTarget(null);renderer3.render(scene,cam);return}
+        if(w!==W||h!==H){
+          W=w;H=h;
+          [rtS,rtA,rtB].forEach(r=>r&&r.dispose());
+          // RT 不會繼承 renderer 的 antialias,要自己開 MSAA,否則走 bloom 路徑邊緣會變鋸齒
+          const ms=renderer3.capabilities.isWebGL2?4:0;
+          rtS=new THREE.WebGLRenderTarget(W,H,Object.assign({depthBuffer:true,samples:ms},opt));
+          const hw=Math.max(2,W>>2),hh=Math.max(2,H>>2);
+          rtA=new THREE.WebGLRenderTarget(hw,hh,Object.assign({depthBuffer:false},opt));
+          rtB=new THREE.WebGLRenderTarget(hw,hh,Object.assign({depthBuffer:false},opt));
+        }
+        renderer3.setRenderTarget(rtS);renderer3.clear();renderer3.render(scene,cam);
+        matBright.uniforms.tD.value=rtS.texture;draw(matBright,rtA);
+        const hw=Math.max(2,W>>2),hh=Math.max(2,H>>2);
+        matBlur.uniforms.tD.value=rtA.texture;matBlur.uniforms.dir.value.set(1/hw,0);draw(matBlur,rtB);
+        matBlur.uniforms.tD.value=rtB.texture;matBlur.uniforms.dir.value.set(0,1/hh);draw(matBlur,rtA);
+        matBlur.uniforms.tD.value=rtA.texture;matBlur.uniforms.dir.value.set(2.4/hw,0);draw(matBlur,rtB);
+        matBlur.uniforms.tD.value=rtB.texture;matBlur.uniforms.dir.value.set(0,2.4/hh);draw(matBlur,rtA);
+        matComp.uniforms.tS.value=rtS.texture;matComp.uniforms.tB.value=rtA.texture;
+        renderer3.setRenderTarget(null);draw(matComp,null);
+      }
+    };
+  })();
+  window.__bloom=BLOOM;
   // 銀河全景背景球(常駐)
   scene3.add(new THREE.Mesh(new THREE.SphereGeometry(60,48,32),
     new THREE.MeshBasicMaterial({map:tex('2k_stars_milky_way.jpg'),side:THREE.BackSide,depthWrite:false})));
@@ -785,6 +876,9 @@ const veil=document.getElementById('veil');
   window.__mkGlow=glowSprite;window.__mkLabel=labelSprite;window.__tex=tex;window.__galSprite=galSprite;
 
   /* ---------- 太陽系場景 ---------- */
+  const NEPTUNE_DIST=4495.1;          // 海王星日距 ×10⁶ km(NASA NSSDC)
+  const ORB_OUTER=orbOfOuter();       // 可視模式下海王星的軌道半徑,真實模式沿用它當外緣
+  function orbOfOuter(){return 1.05+3.55}
   const rOf=d=>0.055+0.135*(Math.log10(d)-3.688)/(5.155-3.688)*2.2;
   const orbOf=km=>1.05+3.55*(Math.log10(km)-1.76)/(3.655-1.76);
   const rMoon=d=>Math.max(0.028,0.028+0.075*(Math.log10(d)-1.2)/2.5);
@@ -849,6 +943,11 @@ const veil=document.getElementById('veil');
       const bi=mkBody(card,mesh,halo,Math.max(pr*2.4,0.22));
       refs.bodies[bi].pivot=pivot;refs.bodies[bi].anchor=anchor;refs.bodies[bi].w=w;refs.bodies[bi].line=line;
       refs.bodies[bi].pr=pr;refs.bodies[bi].isPlanet=true;refs.bodies[bi].pid=p.id;
+      /* 真實距離比例用:記下這顆的「可視(對數壓縮)軌道半徑」與「真實線性比例軌道半徑」。
+         真實值以海王星軌道對齊同一個外緣,所以切換時最外圈不動、內圈才會塌向太陽——
+         那個塌陷正是太陽系真正的樣子(NASA Eyes / Solar System Scope 都用這招講尺度)。 */
+      refs.bodies[bi].orbVis=orbR;
+      refs.bodies[bi].orbReal=ORB_OUTER*(p.distN/NEPTUNE_DIST);
       planetByI[p.id]={anchor:anchor,pr:pr,bi:bi};
     });
     // 衛星(繞母行星)
@@ -1504,6 +1603,17 @@ const veil=document.getElementById('veil');
     if(MODE==='solar'&&solarRefs){
       const orbitOn=!cardOpen&&tourIdx<0;
       tickTime();
+      /* 真實距離比例:在可視(對數)與真實(線性)之間平滑內插。只動軌道半徑,
+         行星大小維持誇大(不然全部會小到看不見也點不到)——這點在 HUD 上要明講,不能假裝是全真比例。 */
+      if(Math.abs(realOrbT-realOrbWant)>0.0005){
+        realOrbT+=(realOrbWant-realOrbT)*Math.min(1,2.6*dt);
+        for(const b of solarRefs.bodies){
+          if(!b.isPlanet||b.orbVis===undefined)continue;
+          const R=b.orbVis+(b.orbReal-b.orbVis)*realOrbT;
+          b.anchor.position.x=R;
+          if(b.line)b.line.scale.setScalar(R/b.orbVis);
+        }
+      }
       for(const b of solarRefs.bodies){
         // 行星/矮行星:每一幀由當下(或模擬)時間重算真實日心黃經,不做角度累加
         if(b.pivot&&b.pid)b.pivot.rotation.y=helioLon(b.pid,simJD)*DEG;
@@ -1602,7 +1712,9 @@ const veil=document.getElementById('veil');
       }
     }
     updateNameLabels();
-    renderer3.render(scene3,camera3);
+    const _t0=performance.now();
+    BLOOM.render(scene3,camera3);
+    BLOOM.note(performance.now()-_t0);
   });
 })();
 
@@ -1641,6 +1753,13 @@ function fireAirBtn(b){
   else if(a==='dwarfs')toggleLayer('dwarfs');
   else if(a==='names')toggleLayer('names');
   else if(a==='time'){timeRateI=(timeRateI+1)%TIME_RATES.length;if(isNow())resetTime();lastRealMs=Date.now();applyLangStatic();updateCard()}
+  else if(a==='realorb'){
+    realOrbWant=realOrbWant>0.5?0:1;
+    const btn=document.getElementById('realOrbBtn');
+    if(btn)btn.textContent=L(realOrbWant?'距離:真實比例':'距離:可視','DISTANCE: '+(realOrbWant?'TRUE':'VISUAL'));
+    const n=document.getElementById('realOrbNote');
+    if(n)n.style.display=realOrbWant?'block':'none';
+  }
   else if(a==='up')goUpScale();
   else if(a==='recal'){if(window.__startCal)window.__startCal()}
 }
