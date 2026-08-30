@@ -118,9 +118,31 @@ Single self-contained HTML file. No framework, no bundler, no npm install.
 index.html      the whole app: data layer, Three.js scenes, i18n, gesture layer
 three.min.js    Three.js (MIT)
 tex/            planet textures (Solar System Scope, CC BY 4.0)
+                + real galaxy imagery (mixed licenses — see Licenses below)
 vendor/         MediaPipe Tasks Vision + hand landmark model + One Euro Filter
 assets/         README hero GIF and screenshots
 ```
+
+## What is real, and what is not / 哪些是真的，哪些不是
+
+Every card in the page carries a provenance chip, and every row a coloured dot, so you can see at a glance which class a number belongs to. Nothing is invented — where no measurement exists, the page says so instead of filling the gap.
+
+頁面上每張卡片都有出處標籤，每一列數字前面都有對應顏色的圓點，一眼就看得出這個數字屬於哪一類。沒有的東西不編——沒有量測值就直說沒有。
+
+| Chip | Meaning | Examples |
+|---|---|---|
+| **MEASURED** / 觀測值 | Directly measured | Star RA/Dec/parallax (Gaia DR3 via SIMBAD); planet diameters and masses (NASA NSSDC); exoplanet semi-major axes (NASA Exoplanet Archive); Local Group distances from eclipsing-binary and Cepheid papers; the M31/M33/LMC/SMC images, which are real telescope observations |
+| **DERIVED** / 推導值 | Computed from observations or a model, not measured directly | Planet positions (Kepler's equation solved live from JPL elements); galaxy diameters (SIMBAD angular size × distance); the Milky Way's own diameter and the Sun's galactocentric distance |
+| **ARTIST IMPRESSION** / 藝術想像 | No such image exists | The top-down view of the Milky Way; exoplanet appearance and their current orbital phase |
+
+**Things that are physically impossible to show truthfully, and how the page handles them:**
+
+- **A top-down photograph of the Milky Way cannot exist** — we are inside it. The page uses NASA/JPL-Caltech/ESO/R. Hurt's artist impression, labels it ARTIST IMPRESSION on the card, and says so in plain language in the card text and the layer tag.
+- **Exoplanet appearance is unknown.** No telescope resolves the surface of any planet here. The renderings are illustrative and marked as such.
+- **Current orbital phase of exoplanets is unknown** for almost all of them. The orbit ring radii *are* proportional to the real measured semi-major axes within each system, but where a planet sits on its ring is arbitrary, and the card says that.
+- **Radial distance in the outer layers is log-compressed.** Directions (RA/Dec) are true; the distance from the centre of the screen is not to scale, because 4 ly and 2.7 million ly cannot share one screen. The card says which is which.
+
+**Positions are real.** Nearby stars and Local Group galaxies are placed using their actual ICRS right ascension and declination from SIMBAD (parallaxes mostly Gaia DR3), converted to heliocentric ecliptic J2000. The conversion is cross-checked against an independent astropy implementation — worst-case disagreement is 0.039 arcsec, which is frame-bias level, and the galactic coordinates it produces for Sirius (l=227.230, b=−8.890), Proxima (313.940, −1.927) and M31 (121.174, −21.573) match the published values. Scripts and the full comparison table live in `_qa/astrometry-20260831/`.
 
 - **Hand tracking** — MediaPipe `HandLandmarker` in VIDEO mode, GPU delegate, up to 2 hands, 21 landmarks each.
 - **Smoothing** — a One Euro Filter per tracked signal (palm x/y, hand x/y, pinch distance, thumb x/y). Separate constants for motion (`1.0 / 0.007`) and pinch (`1.5 / 0.25`), because pinch needs responsiveness where motion needs smoothness.
@@ -272,6 +294,17 @@ Keep it dependency-free and keep it in one file where it makes sense — the poi
 Source code: **MIT**.
 
 **Textures are not MIT.** The planet and star maps in `tex/` are © Solar System Scope (INOVE) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — free to use and modify, including commercially, **as long as attribution is kept**. The footer of the page carries that attribution; please keep it if you fork, redistribute, or deploy this.
+
+**Galaxy imagery in `tex/` has mixed licenses.** Every file below is cleared for commercial use and redistribution, and each one is attributed in the page footer. Keep those credits if you fork or deploy.
+
+| File | Object | Source | License |
+|---|---|---|---|
+| `m31.jpg` | Andromeda (M31) | [Adam Evans](https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_(with_h-alpha).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `m33.jpg` | Triangulum (M33) | [ESO / VST](https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `lmc.jpg` | Large Magellanic Cloud | [ESA/NASA/JPL-Caltech/STScI (Herschel + Spitzer)](https://commons.wikimedia.org/wiki/File:Large_Magellanic_Cloud.jpg) | Public domain |
+| `smc.jpg` | Small Magellanic Cloud | [ESA/Hubble + Digitized Sky Survey 2](https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `milkyway_topdown.jpg` | Milky Way (**artist impression**) | [NASA/JPL-Caltech/ESO/R. Hurt](https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg) | Public domain |
+
 
 **貼圖不是 MIT。** `tex/` 裡的貼圖版權屬 Solar System Scope (INOVE)，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)——可自由使用與修改（含商用），**但必須保留出處標註**。頁尾已放標註，fork、散布或部署時請保留。
 

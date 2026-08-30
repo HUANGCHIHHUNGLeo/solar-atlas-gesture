@@ -101,7 +101,11 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 #pcard .pname{font-family:'Michroma';font-size:15px;letter-spacing:3px;color:#fff;text-shadow:0 0 12px rgba(0,217,255,.9)}
 #pcard .pen{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:#7fdcff;margin:3px 0 8px}
 #pcard .prow{display:flex;justify-content:space-between;gap:8px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;line-height:2.05;border-top:1px solid rgba(0,217,255,.12)}
+#pcard .ptags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+#pcard .ptag{font-family:'Share Tech Mono',monospace;font-size:7.5px;letter-spacing:1px;line-height:1;
+  padding:3px 5px;border:1px solid currentColor;border-radius:2px;opacity:.9}
 #pcard .prow .k{color:rgba(127,220,255,.65);white-space:nowrap}
+#pcard .prow .k i{font-style:normal;font-size:8px;opacity:.85;margin-right:3px}
 #pcard .prow .v{color:#fff;text-align:right;text-shadow:0 0 6px rgba(0,217,255,.5)}
 #pcard .pfeat{margin-top:8px;font-size:12px;letter-spacing:1px;line-height:1.55;color:#9fe9ff}
 #pcard .psrc{margin-top:8px;font-family:'Share Tech Mono',monospace;font-size:7.5px;letter-spacing:.5px;color:rgba(127,220,255,.42);line-height:1.5}
@@ -195,6 +199,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 <div id="pcard">
   <div class="pname" id="pcName">--</div>
   <div class="pen" id="pcEn">--</div>
+  <div class="ptags" id="pcTags"></div>
   <div id="pcRows"></div>
   <div class="pfeat" id="pcFeat"></div>
   <div class="psrc" id="pcSrc"></div>
@@ -220,7 +225,13 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 
 <div class="tstamp" id="tstamp">行星位置對應 —</div>
 
-<div class="foot" id="footBar">NASA NSSDC / EXOPLANET ARCHIVE · <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL APPROX. POSITIONS</a> · <span id="footTex">貼圖</span> <a href="https://www.solarsystemscope.com/textures/" rel="license">Solar System Scope CC BY 4.0</a></div>
+<div class="foot" id="footBar">NASA NSSDC / EXOPLANET ARCHIVE · <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL APPROX. POSITIONS</a> · <span id="footTex">貼圖</span> <a href="https://www.solarsystemscope.com/textures/" rel="license">Solar System Scope CC BY 4.0</a>
+ · <a href="https://simbad.cds.unistra.fr/">SIMBAD</a> (RA/Dec/PLX, Gaia DR3)
+ · M31 <a href="https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_(with_h-alpha).jpg">Adam Evans</a> <a href="https://creativecommons.org/licenses/by/2.0/" rel="license">CC BY 2.0</a>
+ · M33 <a href="https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg">ESO/VST</a> <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
+ · LMC <a href="https://commons.wikimedia.org/wiki/File:Large_Magellanic_Cloud.jpg">ESA/NASA/JPL-Caltech/STScI</a> PD
+ · SMC <a href="https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg">ESA/Hubble + DSS2</a> <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
+ · <a href="https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg">Milky Way artist impression</a> NASA/JPL-Caltech/ESO/R. Hurt PD</div>
 
 <script src="three.min.js"></script>
 <script>
@@ -296,14 +307,86 @@ const STARS=[
  {id:'trappist1',zh:'TRAPPIST-1',en:'TRAPPIST-1',dist:40.7,distSrc:'lit',spec:'M8V',color:0xff6a4a,far:true,
   pl:[{n:'TRAPPIST-1 b',rade:'1.116',masse:'1.374',per:'1.51',eqt:'',yr:'2016'},{n:'TRAPPIST-1 c',rade:'1.097',masse:'1.308',per:'2.42',eqt:'',yr:'2016'},{n:'TRAPPIST-1 d',rade:'0.788',masse:'0.388',per:'4.05',eqt:'',yr:'2016'},{n:'TRAPPIST-1 e',rade:'0.920',masse:'0.692',per:'6.10',eqt:'',yr:'2017'},{n:'TRAPPIST-1 f',rade:'1.045',masse:'1.039',per:'9.21',eqt:'',yr:'2017'},{n:'TRAPPIST-1 g',rade:'1.129',masse:'1.321',per:'12.35',eqt:'',yr:'2017'},{n:'TRAPPIST-1 h',rade:'0.755',masse:'0.326',per:'18.77',eqt:'',yr:'2017'}]}
 ];
-/* 銀河/本星系群示意數據(NASA 公開科普值) */
-const GALAXY_FACTS={zh:'銀河系',en:'MILKY WAY',rows:[['直徑','約 100,000 光年'],['太陽距銀心','約 26,000 光年'],['所在旋臂','獵戶臂'],['恆星數量','約 1,000~4,000 億顆']],feat:'俯瞰示意圖:亮點=太陽的位置,結構為藝術重繪非照片',src:SRC_SKETCH};
+/* =====================================================================
+   真實方位資料(2026-08-31 實查)
+   恆星/星系方位:SIMBAD TAP 查 ICRS 赤經/赤緯 + 視差(多數為 Gaia DR3),
+   轉日心黃道 J2000 直角單位向量(繞 X 軸轉 -ε,ε=23°26'21.406")。
+   場景座標 = (x_ecl, z_ecl, y_ecl):黃道面落在場景 XZ 平面,與太陽系層同一個面。
+   轉換以 astropy 獨立驗算,最大角距誤差 0.039"(見 _qa/astrometry-20260831/)。
+===================================================================== */
+const ASTRO_DATE='2026-08-31';
+/* 系外行星軌道半長軸(AU):NASA Exoplanet Archive TAP,pl_orbsmax,default_flag=1,2026-08-31 實查。
+   場景裡的軌道圈半徑就照這些值等比排(同一個系統內),不再是等距示意。
+   ⚠️行星「此刻在軌道上的哪個位置」絕大多數無法得知,圖上相位是任意的,卡片有標。 */
+const EXO_SMAX={'Proxima Cen b':0.04848,'Proxima Cen d':0.02881,
+ 'Barnard b':0.0229,'Barnard c':0.0274,'Barnard d':0.0188,'Barnard e':0.0381,
+ 'eps Eri b':3.53,'GJ 887 b':0.0683,'GJ 887 c':0.121,'GJ 887 d':0.212,'GJ 887 e':0.0417,
+ 'Ross 128 b':0.0496,'tau Cet f':1.334,'tau Cet g':0.133,'tau Cet h':0.243,'eps Ind A b':15.76,
+ 'TRAPPIST-1 b':0.01154,'TRAPPIST-1 c':0.0158,'TRAPPIST-1 d':0.02227,'TRAPPIST-1 e':0.02925,
+ 'TRAPPIST-1 f':0.03849,'TRAPPIST-1 g':0.04683,'TRAPPIST-1 h':0.06189};
+const ASTRO_STAR={
+  proxima:{u:[-0.364470,-0.609338,-0.704180],ra:217.428942,dec:-62.679490,plx:768.0665,plxe:0.0499,ly:4.25,lon:239.115,lat:-44.763,bib:'2020yCat.1350....0G'},
+  acena:{u:[-0.373860,-0.634165,-0.676803],ra:219.902058,dec:-60.833993,plx:742.1200,plxe:1.4,ly:4.39,lon:239.479,lat:-42.594,bib:'1997A&A...323L..49P'},
+  acenb:{u:[-0.373852,-0.634110,-0.676860],ra:219.896096,dec:-60.837528,plx:742.1200,plxe:1.4,ly:4.39,lon:239.478,lat:-42.599,bib:'1997A&A...323L..49P'},
+  barnard:{u:[-0.009531,-0.881817,0.471496],ra:269.452077,dec:4.693365,plx:546.9759,plxe:0.0401,ly:5.96,lon:269.381,lat:28.131,bib:'2020yCat.1350....0G'},
+  wolf359:{u:[-0.954640,0.297736,0.004024],ra:164.120504,dec:7.014723,plx:415.1794,plxe:0.0684,ly:7.86,lon:162.678,lat:0.231,bib:'2020yCat.1350....0G'},
+  sirius:{u:[-0.187455,0.747303,-0.637494],ra:101.287155,dec:-16.716116,plx:379.2100,plxe:1.58,ly:8.60,lon:104.082,lat:-39.605,bib:'2007A&A...474..653V'},
+  epseri:{u:[0.590430,0.659612,-0.465086],ra:53.232685,dec:-9.458261,plx:310.5773,plxe:0.1355,ly:10.50,lon:48.168,lat:-27.716,bib:'2020yCat.1350....0G'},
+  gj887:{u:[0.788017,-0.406999,-0.461931],ra:346.466816,dec:-35.853071,plx:304.1354,plxe:0.02,ly:10.72,lon:332.684,lat:-27.512,bib:'2020yCat.1350....0G'},
+  ross128:{u:[-0.998471,0.054638,-0.008384],ra:176.934989,dec:0.804556,plx:296.3053,plxe:0.0302,ly:11.01,lon:176.868,lat:-0.480,bib:'2020yCat.1350....0G'},
+  taucet:{u:[0.864121,0.277749,-0.419703],ra:26.017013,dec:-15.937480,plx:273.8097,plxe:0.1701,ly:11.91,lon:17.819,lat:-24.816,bib:'2020yCat.1350....0G'},
+  epsind:{u:[0.478346,-0.577667,-0.661427],ra:330.840223,dec:-56.785979,plx:274.8431,plxe:0.0956,ly:11.87,lon:309.627,lat:-41.409,bib:'2020yCat.1350....0G'},
+  trappist1:{u:[0.969103,-0.246410,0.011053],ra:346.622369,dec:-5.041399,plx:80.2123,plxe:0.0716,ly:40.66,lon:345.734,lat:0.633,bib:'2020yCat.1350....0G'}
+};
+const ASTRO_GAL={
+  m31:{u:[0.738593,0.390226,0.549732],ra:10.684708,dec:41.268750,lon:27.849,lat:33.349,bib:'2006AJ....131.1163S'},
+  m33:{u:[0.789088,0.517068,0.331633],ra:23.462069,dec:30.660175,lon:33.236,lat:19.368,bib:'2020yCat.1350....0G'},
+  lmc:{u:[0.054760,-0.059742,-0.996711],ra:80.894167,dec:-69.756111,lon:312.509,lat:-85.352,bib:'2003A&A...412...45P'},
+  smc:{u:[0.287940,-0.318228,-0.903228],ra:13.158333,dec:-72.800278,lon:312.139,lat:-64.586,bib:'2003A&A...412...45P'}
+};
+/* 外層天體影像。kind: obs=真實觀測影像 / art=藝術想像圖。
+   每張都在頁尾與 README 標來源與授權,授權不明確的一律不用。 */
+const GAL_IMG={
+  m31:{f:'m31.jpg',w:1024,h:672,kind:'obs',size:0.86,
+    cr:'Adam Evans',lic:'CC BY 2.0',licUrl:'https://creativecommons.org/licenses/by/2.0/',
+    page:'https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_(with_h-alpha).jpg',band:'可見光 + Hα'},
+  m33:{f:'m33.jpg',w:859,h:1024,kind:'obs',size:0.50,
+    cr:'ESO / VST',lic:'CC BY 4.0',licUrl:'https://creativecommons.org/licenses/by/4.0/',
+    page:'https://commons.wikimedia.org/wiki/File:VST_snaps_a_very_detailed_view_of_the_Triangulum_Galaxy.jpg',band:'可見光'},
+  lmc:{f:'lmc.jpg',w:1024,h:1024,kind:'obs',size:0.40,
+    cr:'ESA / NASA / JPL-Caltech / STScI(Herschel + Spitzer)',lic:'Public Domain',licUrl:'https://www.nasa.gov/nasa-brand-center/images-and-media/',
+    page:'https://commons.wikimedia.org/wiki/File:Large_Magellanic_Cloud.jpg',band:'紅外(假色)'},
+  smc:{f:'smc.jpg',w:984,h:1024,kind:'obs',size:0.32,
+    cr:'ESA/Hubble + Digitized Sky Survey 2',lic:'CC BY 4.0',licUrl:'https://creativecommons.org/licenses/by/4.0/',
+    page:'https://commons.wikimedia.org/wiki/File:Small_Magellanic_Cloud_(Digitized_Sky_Survey_2).jpg',band:'可見光(雙色合成)'},
+  mw:{f:'milkyway_topdown.jpg',w:1024,h:1024,kind:'art',size:0.62,
+    cr:'NASA / JPL-Caltech / ESO / R. Hurt',lic:'Public Domain',licUrl:'https://www.nasa.gov/nasa-brand-center/images-and-media/',
+    page:'https://commons.wikimedia.org/wiki/File:Artist%E2%80%99s_impression_of_the_Milky_Way.jpg',band:'藝術想像圖'}
+};
+/* 本星系群。距離全部改用有 DOI 可查的現代測距論文(見 rows 的來源標註);
+   直徑為推導值:SIMBAD 光學長軸角直徑 × 上述距離,非文獻直接引用的直徑。 */
+const SRC_MW_ART='銀河結構圖:NASA/JPL-Caltech/ESO/R. Hurt 藝術想像圖(公有領域)。我們身在銀河系內部,不存在真實的銀河俯瞰照片——此圖是觀測推導出的結構模型繪製';
+const SRC_GALPOS='方位:SIMBAD ICRS 赤經/赤緯,'+ASTRO_DATE+' 實查;距離:各天體卡片所列測距論文;直徑=SIMBAD 光學長軸角直徑 × 距離(推導值)';
+const SRC_STARPOS='方位與距離:SIMBAD TAP(赤經/赤緯/視差,多數為 Gaia DR3),'+ASTRO_DATE+' 實查;已轉為日心黃道 J2000 真實三維方位,以 astropy 獨立驗算(最大誤差 0.039")';
+const GALAXY_FACTS={zh:'銀河系',en:'MILKY WAY',
+  rows:[['直徑','約 100,000 光年'],['太陽距銀心','約 26,000 光年'],['所在旋臂','獵戶臂'],['恆星數量','約 1,000~4,000 億顆']],
+  feat:'',src:SRC_MW_ART};
 const LOCAL_GROUP=[
- {id:'mw',zh:'銀河系',en:'MILKY WAY',dist:0,color:0x9fd9ff,feat:'我們所在的星系',rows:[['直徑','約 10 萬光年']]},
- {id:'lmc',zh:'大麥哲倫雲',en:'LARGE MAGELLANIC CLOUD',dist:160000,color:0xcfe8ff,feat:'銀河系的伴星系,南半球肉眼可見',rows:[['距離','約 16 萬光年']]},
- {id:'smc',zh:'小麥哲倫雲',en:'SMALL MAGELLANIC CLOUD',dist:200000,color:0xbfd8ef,feat:'銀河系的伴星系',rows:[['距離','約 20 萬光年']]},
- {id:'m31',zh:'仙女座星系 M31',en:'ANDROMEDA GALAXY',dist:2500000,color:0xdfe9ff,feat:'本星系群最大星系,正以每秒約110公里靠近銀河系',rows:[['距離','約 250 萬光年'],['直徑','約 22 萬光年']]},
- {id:'m33',zh:'三角座星系 M33',en:'TRIANGULUM GALAXY',dist:2700000,color:0xcfdfef,feat:'本星系群第三大星系',rows:[['距離','約 270 萬光年']]}
+ {id:'mw',zh:'銀河系',en:'MILKY WAY',dist:0,color:0x9fd9ff,prov:'art',
+  feat:'我們所在的星系。因為我們在它內部,外觀圖只能是觀測推導的模型',
+  rows:[['直徑','約 100,000 光年',2],['太陽距銀心','約 26,000 光年',2]]},
+ {id:'lmc',zh:'大麥哲倫雲',en:'LARGE MAGELLANIC CLOUD',dist:161700,color:0xcfe8ff,prov:'obs',
+  feat:'銀河系的伴星系,南半球肉眼可見',
+  rows:[['距離','162,000 光年',1],['測距','食雙星,49.59 kpc ±1%',1],['來源','Pietrzyński+ 2019, Nature 567, 200',1],['直徑','約 15,200 光年',2]]},
+ {id:'smc',zh:'小麥哲倫雲',en:'SMALL MAGELLANIC CLOUD',dist:203600,color:0xbfd8ef,prov:'obs',
+  feat:'銀河系的伴星系',
+  rows:[['距離','204,000 光年',1],['測距','食雙星,62.44 kpc ±1.5%',1],['來源','Graczyk+ 2020, ApJ 904, 13',1],['直徑','約 9,400 光年',2]]},
+ {id:'m31',zh:'仙女座星系 M31',en:'ANDROMEDA GALAXY',dist:2482000,color:0xdfe9ff,prov:'obs',
+  feat:'本星系群最大星系,正以每秒約 110 公里朝銀河系接近',
+  rows:[['距離','248 萬光年',1],['測距','造父變星,761 kpc ±1.5%',1],['來源','Li+ 2021, ApJ 920, 84',1],['直徑','約 144,000 光年',2]]},
+ {id:'m33',zh:'三角座星系 M33',en:'TRIANGULUM GALAXY',dist:2740000,color:0xcfdfef,prov:'obs',
+  feat:'本星系群第三大星系',
+  rows:[['距離','274 萬光年',1],['測距','造父變星,840 kpc ±1.3%',1],['來源','Breuval+ 2023, ApJ 951, 118',1],['直徑','約 48,000 光年',2]]}
 ];
 
 
@@ -370,9 +453,18 @@ const FEAT_EN={
 };
 /* 示意層固定列(英文) */
 const ROWS_EN={
- galaxy:[['Diameter','~100,000 ly'],['Sun to center','~26,000 ly'],['Spiral arm','Orion Arm'],['Stars','~100–400 billion']],
- mw:[['Diameter','~100,000 ly']],lmc:[['Distance','~160,000 ly']],smc:[['Distance','~200,000 ly']],
- m31:[['Distance','~2.5 million ly'],['Diameter','~220,000 ly']],m33:[['Distance','~2.7 million ly']]
+ galaxy:[['Diameter','~100,000 ly',2],['Sun to center','~26,000 ly',2],['Spiral arm','Orion Arm',2],['Stars','~100–400 billion',2]],
+ mw:[['Diameter','~100,000 ly',2],['Sun to center','~26,000 ly',2]],
+ lmc:[['Distance','162,000 ly',1],['Method','Eclipsing binaries, 49.59 kpc ±1%',1],['Reference','Pietrzyński+ 2019, Nature 567, 200',1],['Diameter','~15,200 ly',2]],
+ smc:[['Distance','204,000 ly',1],['Method','Eclipsing binaries, 62.44 kpc ±1.5%',1],['Reference','Graczyk+ 2020, ApJ 904, 13',1],['Diameter','~9,400 ly',2]],
+ m31:[['Distance','2.48 million ly',1],['Method','Cepheids, 761 kpc ±1.5%',1],['Reference','Li+ 2021, ApJ 920, 84',1],['Diameter','~144,000 ly',2]],
+ m33:[['Distance','2.74 million ly',1],['Method','Cepheids, 840 kpc ±1.3%',1],['Reference','Breuval+ 2023, ApJ 951, 118',1],['Diameter','~48,000 ly',2]]
+};
+/* 資料出處分級:1=觀測值(實測)、2=推導值(由觀測推算或模型)、3=藝術想像(不存在該影像) */
+const PROV={
+ 1:{zh:'觀測值',en:'MEASURED',c:'#5ff0c0',t:['實際觀測到的量測值','Directly measured from observations']},
+ 2:{zh:'推導值',en:'DERIVED',c:'#ffd27f',t:['由觀測資料推算或模型推導,非直接量測','Computed from observations or a model — not measured directly']},
+ 3:{zh:'藝術想像',en:'ARTIST IMPRESSION',c:'#ff9ec4',t:['不存在這樣的影像,是依觀測推導繪製的想像圖','No such image exists — an artist rendering based on what observations imply']}
 };
 /* 來源標註 */
 const SRC_EN={};
@@ -381,6 +473,9 @@ SRC_EN[SRC_NASA_SCI]='Source: NASA Science (science.nasa.gov), retrieved 2026-08
 SRC_EN[SRC_EXO]='Source: NASA Exoplanet Archive (TAP API), retrieved 2026-08-29; renderings are illustrative, not real imagery.';
 SRC_EN[SRC_STAR]='Distances: NASA Exoplanet Archive, 2026-08-29; for stars without planets, values commonly cited in the literature are used.';
 SRC_EN[SRC_SKETCH]='Illustrative layer: structure and distances from NASA public outreach data; not to scale.';
+SRC_EN[SRC_MW_ART]='Milky Way structure: artist impression by NASA/JPL-Caltech/ESO/R. Hurt (public domain). We are inside the Milky Way, so no real top-down photograph of it exists — this is a rendering of the structural model that observations imply.';
+SRC_EN[SRC_GALPOS]='Directions: ICRS RA/Dec from SIMBAD, retrieved '+ASTRO_DATE+'. Distances: the distance paper cited on each card. Diameters are derived: SIMBAD optical major-axis angular size × that distance.';
+SRC_EN[SRC_STARPOS]='Positions and distances: SIMBAD TAP (RA/Dec/parallax, mostly Gaia DR3), retrieved '+ASTRO_DATE+'. Converted to true 3-D heliocentric ecliptic J2000 directions and cross-checked against an independent astropy implementation (max error 0.039 arcsec).';
 const srcT=v=>LANG==='en'?(SRC_EN[v]||v):v;
 /* 介面字串 */
 const UI={
@@ -401,10 +496,10 @@ const UI={
  calDone:['已依你的手調整','Tuned to your hand'],
  calHold:['把手放進畫面','Hold your hand in frame'],
  tagSolar:['SOLAR SYSTEM','SOLAR SYSTEM'],
- tagStellar:['NEARBY STARS · 星際','NEARBY STARS'],
+ tagStellar:['NEARBY STARS · 星際(真實方位)','NEARBY STARS (TRUE SKY DIRECTIONS)'],
  tagExo:['EXOPLANET SYSTEM','EXOPLANET SYSTEM'],
- tagGalaxy:['MILKY WAY · 銀河俯瞰(示意)','MILKY WAY · TOP VIEW (ILLUSTRATIVE)'],
- tagGroup:['LOCAL GROUP · 本星系群(示意)','LOCAL GROUP (ILLUSTRATIVE)'],
+ tagGalaxy:['MILKY WAY · 銀河俯瞰(藝術想像圖)','MILKY WAY · TOP VIEW (ARTIST IMPRESSION)'],
+ tagGroup:['LOCAL GROUP · 本星系群(真實方位)','LOCAL GROUP (TRUE SKY DIRECTIONS)'],
  sunLabel:['太陽 SUN','SUN'],
  sunFeat:['我們的恆星。捏合放大或按還原=回太陽系','Our star. Pinch to zoom in, or press RESET, to return to the Solar System.'],
  sunPlanets:['8 顆','8'],
@@ -414,8 +509,19 @@ const UI={
  retro:['(自轉週期負值=逆行自轉,NASA 原表記法)',' (a negative rotation period means retrograde rotation — NASA table notation)'],
  exoStarFeat:['恆星本體。行星外觀為示意,非真實影像','The host star. Planet renderings are illustrative, not real imagery.'],
  exoPlanetFeat:['外觀為示意,非真實影像','Rendering is illustrative, not real imagery.'],
- sketchSuffix:['。本層為示意圖,亮點位置非真實方位','. This layer is illustrative; the positions shown are not true sky directions.'],
- galaxyFeat:['俯瞰示意圖:亮點=太陽的位置,結構為藝術重繪非照片','Illustrative top-down view: the bright marker is the Sun. The structure is an artistic reconstruction, not a photograph.'],
+ sketchSuffix:['。方位為真實天球方位(赤經/赤緯);徑向距離經對數壓縮以便顯示','. Directions are the true sky positions (RA/Dec); radial distance is log-compressed so everything fits on screen.'],
+ realImgSuffix:['。影像為真實觀測影像','. The image is a real observation.'],
+ artImgSuffix:['。外觀圖為藝術想像圖,不是照片','. The rendering is an artist impression, not a photograph.'],
+ galaxyFeat:['我們身在銀河系內部,不可能拍到銀河的俯瞰照片。這張是 NASA 依觀測推導的結構繪製的藝術想像圖;亮點=太陽在獵戶臂上的位置',
+             'We live inside the Milky Way, so a top-down photograph of it cannot exist. This is a NASA artist impression drawn from what observations imply about its structure; the bright marker is the Sun, on the Orion Arm.'],
+ provTitle:['資料出處','DATA PROVENANCE'],
+ bandLbl:['觀測波段','Band'],
+ imgCredit:['影像','Image'],
+ raLbl:['赤經 RA','RA'],decLbl:['赤緯 Dec','Dec'],eclLbl:['黃經/黃緯','Ecl. lon/lat'],plxLbl:['視差','Parallax'],
+ smaxLbl:['軌道半長軸','Semi-major axis'],
+ phaseUnknown:['。軌道半長軸為 NASA Exoplanet Archive 實測值;此刻的軌道相位無法得知,圖上位置為任意相位',
+               '. The semi-major axis is a measured value from the NASA Exoplanet Archive. The current orbital phase is unknown, so the position shown is arbitrary.'],
+ noImage:['尚無足以顯示外觀的觀測影像','No observation resolves this object’s appearance yet'],
  noPlanets:['NASA Exoplanet Archive 尚無此星的確認行星','No confirmed planets for this star in the NASA Exoplanet Archive.'],
  ephemSrc:[';位置=JPL 近似曆表要素(1800-2050)即時解克卜勒方程,對照 Horizons 誤差 <0.08°;軌道圈為等距示意',' · Position from JPL approximate Keplerian elements (1800–2050), solved live; agrees with Horizons to <0.08°. Orbit rings are evenly spaced for display.'],
  ephemSrcDw:[';位置=JPL Horizons 2026-01-01 密切要素解克卜勒方程,對照 Horizons 誤差 <0.01°;軌道圈為等距示意',' · Position from JPL Horizons osculating elements (epoch 2026-01-01), solved live; agrees with Horizons to <0.01°. Orbit rings are evenly spaced for display.'],
@@ -635,7 +741,48 @@ const veil=document.getElementById('veil');
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
     s.scale.set(1.8,0.34,1);return s;
   };
-  window.__mkGlow=glowSprite;window.__mkLabel=labelSprite;window.__tex=tex;
+  /* 外層星系的真實影像貼片。
+     這些影像都是矩形、四角是黑底(或望遠鏡拼接邊),直接貼上去會看到一個方框。
+     做法:畫進 canvas 後把 alpha 乘上徑向衰減,邊緣淡出成透明,再用 AdditiveBlending 疊在星空上,
+     方框就消失了,只剩星系本體。貼圖只解一次並快取(換層不重解、不被 disposeGroup 清掉)。 */
+  const galTexCache={};
+  function galTexture(key){
+    if(galTexCache[key])return galTexCache[key];
+    const m=GAL_IMG[key];
+    const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;
+    const c2=cv.getContext('2d');
+    const t=new THREE.CanvasTexture(cv);
+    t.userData.keepAlive=true;                 // disposeGroup 不准回收:全域共用
+    if(THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;
+    else if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;
+    const img=new Image();
+    img.onload=()=>{
+      // 影像等比填滿正方形畫布(cover),再套徑向 alpha 遮罩
+      const s=Math.max(S/img.width,S/img.height),dw=img.width*s,dh=img.height*s;
+      c2.clearRect(0,0,S,S);
+      c2.drawImage(img,(S-dw)/2,(S-dh)/2,dw,dh);
+      const d=c2.getImageData(0,0,S,S),px=d.data,r0=S*0.30,r1=S*0.50;
+      for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+        const dx=x-S/2,dy=y-S/2,r=Math.sqrt(dx*dx+dy*dy);
+        let a=r<=r0?1:r>=r1?0:1-(r-r0)/(r1-r0);
+        a=a*a*(3-2*a);                          // smoothstep,邊緣不要有硬環
+        px[(y*S+x)*4+3]=(a*255)|0;
+      }
+      c2.putImageData(d,0,0);
+      t.needsUpdate=true;
+    };
+    img.src='tex/'+m.f;
+    galTexCache[key]=t;return t;
+  }
+  /* 回傳一個面向鏡頭的星系影像 sprite;size = 影像長邊在場景中的長度 */
+  function galSprite(key,size){
+    const m=GAL_IMG[key];
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:galTexture(key),transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false,opacity:1}));
+    s.scale.set(size,size,1);                   // 遮罩已是正方形,長邊即 size
+    return s;
+  }
+  window.__mkGlow=glowSprite;window.__mkLabel=labelSprite;window.__tex=tex;window.__galSprite=galSprite;
 
   /* ---------- 太陽系場景 ---------- */
   const rOf=d=>0.055+0.135*(Math.log10(d)-3.688)/(5.155-3.688)*2.2;
@@ -697,7 +844,7 @@ const veil=document.getElementById('veil');
       mesh.add(halo);
       const w=0;
       pivot.rotation.y=helioLon(p.id,simJD)*DEG;   // 真實日心黃經
-      const card={zh:p.zh,en:p.en,feat:lz(()=>L(p.feat,FEAT_EN[p.id])+(p.rot.startsWith('-')?T('retro'):'')),src:lz(()=>srcT(SRC_NSSDC)+T('ephemSrc')),
+      const card={zh:p.zh,en:p.en,tags:[1,2],feat:lz(()=>L(p.feat,FEAT_EN[p.id])+(p.rot.startsWith('-')?T('retro'):'')),src:lz(()=>srcT(SRC_NSSDC)+T('ephemSrc')),
         rows:lz(()=>[['直徑',p.diam+' km'],['質量',p.mass+' ×10²⁴ kg'],['日距',p.dist+' ×10⁶ km'],['公轉週期',p.orbit+' 天'],['自轉週期',p.rot+' 小時'],['平均溫度',p.temp+' °C'],['衛星數',p.moons],['日心黃經',helioLon(p.id,simJD).toFixed(1)+'°']])};
       const bi=mkBody(card,mesh,halo,Math.max(pr*2.4,0.22));
       refs.bodies[bi].pivot=pivot;refs.bodies[bi].anchor=anchor;refs.bodies[bi].w=w;refs.bodies[bi].line=line;
@@ -719,7 +866,7 @@ const veil=document.getElementById('veil');
       mmesh.position.x=mOrbR;mPivot.add(mmesh);
       const mhalo=mkHalo(mr*1.8,0x7fdcff,14);
       mmesh.add(mhalo);
-      const card={zh:m.zh,en:m.en,feat:lz(()=>L(m.feat,FEAT_EN[m.id])+T('moonSchematic')),src:lz(()=>srcT(m.src)),
+      const card={zh:m.zh,en:m.en,tags:[1,2],feat:lz(()=>L(m.feat,FEAT_EN[m.id])+T('moonSchematic')),src:lz(()=>srcT(m.src)),
         rows:[['直徑',m.diam?m.diam+' km':'—'],['質量',m.mass21?m.mass21+' ×10²¹ kg':'—'],['距母星',m.distP?m.distP+' ×10³ km':'—'],['公轉週期',m.orbit?m.orbit+' 天':'—'],['自轉週期',m.rot?m.rot+' 小時':'—'],['平均溫度',m.temp?m.temp+' °C':'—']]};
       const bi=mkBody(card,mmesh,mhalo,Math.max(mr*3,0.09));
       refs.bodies[bi].mPivot=mPivot;refs.bodies[bi].mw=2.2/Math.max(0.3,Math.pow(m.orbitN,0.6));
@@ -737,7 +884,7 @@ const veil=document.getElementById('veil');
       mesh.position.x=orbR;pivot.add(mesh);
       const halo=mkHalo(pr*1.8,0xffb347,14);
       mesh.add(halo);
-      const card={zh:d.zh,en:d.en,feat:lz(()=>L(d.feat,FEAT_EN[d.id])),src:lz(()=>srcT(d.src)+T('ephemSrcDw')),
+      const card={zh:d.zh,en:d.en,tags:[1,2],feat:lz(()=>L(d.feat,FEAT_EN[d.id])),src:lz(()=>srcT(d.src)+T('ephemSrcDw')),
         rows:lz(()=>[['直徑',d.diam+' km'],['質量',d.mass+' ×10²⁴ kg'],['日距',d.dist+' ×10⁶ km'],['公轉週期',d.orbit+' 天'],['自轉週期',d.rot+' 小時'],['平均溫度',d.temp+' °C'],['衛星數',d.moons],['日心黃經',helioLon(d.id,simJD).toFixed(1)+'°']])};
       const bi=mkBody(card,mesh,halo,Math.max(pr*2.6,0.16));
       refs.bodies[bi].pivot=pivot;refs.bodies[bi].w=0;refs.bodies[bi].pid=d.id;
@@ -756,22 +903,33 @@ const veil=document.getElementById('veil');
     const sunG=glowSprite(0xffd66b,0.9);g.add(sunG);
     const sunHit=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,6),new THREE.MeshBasicMaterial({visible:false}));
     g.add(sunHit);sunHit.userData.bi=0;
-    bodies.push({card:{zh:'太陽',en:'SUN',feat:lz(()=>T('sunFeat')),src:lz(()=>srcT(SRC_STAR)),rows:lz(()=>[['距離','0 光年'],['光譜型','G2V'],['已確認行星',T('sunPlanets')]])},mesh:sunHit,star:{id:'sun'}});
-    // 鄰近恆星:方向為固定偽隨機(示意),距離=真實光年對數壓縮
+    bodies.push({card:{zh:'太陽',en:'SUN',tags:[1],feat:lz(()=>T('sunFeat')),src:lz(()=>srcT(SRC_STAR)),rows:lz(()=>[['距離','0 光年'],['光譜型','G2V'],['已確認行星',T('sunPlanets')]])},mesh:sunHit,star:{id:'sun'}});
+    /* 鄰近恆星:方向 = SIMBAD 赤經/赤緯轉黃道單位向量(真實天球方位),
+       徑向 = 視差算出的真實距離,再對數壓縮(4.2~40 光年跨近 10 倍,等比會擠成一團)。 */
     const rOfLy=ly=>1.15+3.3*Math.log10(ly/3.2)/Math.log10(45/3.2);
     STARS.forEach((s,i)=>{
-      const R=rOfLy(s.dist);
-      const th=i*2.39996+0.7,ph=0.35*Math.sin(i*1.7);
-      const pos=new THREE.Vector3(R*Math.cos(th)*Math.cos(ph),R*Math.sin(ph),R*Math.sin(th)*Math.cos(ph));
+      const a=ASTRO_STAR[s.id];
+      const R=rOfLy(a?a.ly:s.dist);
+      const pos=a?new THREE.Vector3(a.u[0]*R,a.u[2]*R,a.u[1]*R)
+                :new THREE.Vector3(R,0,0);
       const sp=glowSprite(s.color,s.id==='sirius'?0.55:0.42);sp.position.copy(pos);g.add(sp);
       const hit=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,6),new THREE.MeshBasicMaterial({visible:false}));
       hit.position.copy(pos);g.add(hit);
       const bi=bodies.length;hit.userData.bi=bi;
       const nPl=s.pl.length;
       bodies.push({card:{zh:s.zh,en:s.en,
+        tags:[1],
         feat:lz(()=>nPl?nPlFeat(nPl):T('noPlanets')),
-        src:lz(()=>srcT(SRC_STAR)+(s.far?T('trappistNote'):'')),
-        rows:[['距離',s.dist+' 光年'],['光譜型',s.spec],['已確認行星',nPl?nPl+' 顆':'0(尚未發現)']]},
+        src:lz(()=>srcT(SRC_STARPOS)+(s.far?T('trappistNote'):'')),
+        rows:lz(()=>{
+          const r=[['距離',(a?a.ly.toFixed(2):s.dist)+' 光年',1],['光譜型',s.spec,1],
+                   ['已確認行星',nPl?nPl+' 顆':'0(尚未發現)',1]];
+          if(a)r.push([T('plxLbl'),a.plx.toFixed(2)+' ± '+a.plxe+' mas',1],
+                      [T('raLbl'),a.ra.toFixed(3)+'°',1],
+                      [T('decLbl'),(a.dec>=0?'+':'')+a.dec.toFixed(3)+'°',1],
+                      [T('eclLbl'),a.lon.toFixed(1)+'° / '+(a.lat>=0?'+':'')+a.lat.toFixed(1)+'°',2]);
+          return r;
+        })},
         mesh:hit,star:s,glow:sp});
     });
     g.userData.bodies=bodies;
@@ -782,17 +940,27 @@ const veil=document.getElementById('veil');
     const g=new THREE.Group();
     const bodies=[];
     const sc=new THREE.Color(star.color);
-    const sun=new THREE.Mesh(new THREE.SphereGeometry(0.3,32,22),new THREE.MeshBasicMaterial({color:star.color}));
+    const sun=new THREE.Mesh(new THREE.SphereGeometry(0.16,32,22),new THREE.MeshBasicMaterial({color:star.color}));
     g.add(sun);
-    g.add(glowSprite(star.color,1.5));
+    g.add(glowSprite(star.color,0.9));
     g.add(new THREE.PointLight(star.color,2.2,50));
-    const starHit=new THREE.Mesh(new THREE.SphereGeometry(0.42,8,6),new THREE.MeshBasicMaterial({visible:false}));
+    const starHit=new THREE.Mesh(new THREE.SphereGeometry(0.26,8,6),new THREE.MeshBasicMaterial({visible:false}));
     g.add(starHit);starHit.userData.bi=0;
-    bodies.push({card:{zh:star.zh,en:star.en,feat:lz(()=>T('exoStarFeat')),src:lz(()=>srcT(SRC_EXO)),
-      rows:[['距離',star.dist+' 光年'],['光譜型',star.spec],['已確認行星',star.pl.length+' 顆']]},mesh:starHit});
+    const ast=ASTRO_STAR[star.id];
+    bodies.push({card:{zh:star.zh,en:star.en,tags:[1],feat:lz(()=>T('exoStarFeat')),src:lz(()=>srcT(SRC_EXO)),
+      rows:lz(()=>{
+        const r=[['距離',(ast?ast.ly.toFixed(2):star.dist)+' 光年',1],['光譜型',star.spec,1],['已確認行星',star.pl.length+' 顆',1]];
+        if(ast)r.push([T('raLbl'),ast.ra.toFixed(3)+'°',1],[T('decLbl'),(ast.dec>=0?'+':'')+ast.dec.toFixed(3)+'°',1]);
+        return r;
+      })},mesh:starHit});
     const seg=96;
+    /* 軌道圈半徑照真實半長軸等比排(同系統內),不再等距。
+       最外圈固定拉到 3.3,系統之間才不會有的擠成一點、有的爆出畫面。 */
+    const smax=star.pl.map(p=>EXO_SMAX[p.n]||0);
+    const aMax=Math.max.apply(null,smax.concat([0]));
     star.pl.forEach((p,i)=>{
-      const orbR=0.9+i*0.52;
+      const a=EXO_SMAX[p.n]||0;
+      const orbR=(aMax>0&&a>0)?Math.max(0.32,3.3*a/aMax):(0.9+i*0.52);
       const pts=[];
       for(let j=0;j<=seg;j++){const t=2*Math.PI*j/seg;pts.push(new THREE.Vector3(orbR*Math.cos(t),0,orbR*Math.sin(t)))}
       g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
@@ -811,8 +979,9 @@ const veil=document.getElementById('veil');
       const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(size*3,0.14),8,6),new THREE.MeshBasicMaterial({visible:false}));
       mesh.add(hit);
       const bi=bodies.length;hit.userData.bi=bi;
-      bodies.push({card:{zh:p.n,en:p.n.toUpperCase(),feat:lz(()=>T('exoPlanetFeat')),src:lz(()=>srcT(SRC_EXO)),
-        rows:[['半徑',p.rade?p.rade+' R⊕':'—'],['質量(最小)',p.masse?p.masse+' M⊕':'—'],['公轉週期',p.per?p.per+' 天':'—'],['平衡溫度',p.eqt?p.eqt+' K':'—'],['發現年份',p.yr||'—']]},
+      bodies.push({card:{zh:p.n,en:p.n.toUpperCase(),tags:[1,3],
+        feat:lz(()=>T('exoPlanetFeat')+T('phaseUnknown')),src:lz(()=>srcT(SRC_EXO)),
+        rows:lz(()=>[[T('smaxLbl'),a?a+' AU':'—',1],['半徑',p.rade?p.rade+' R⊕':'—',1],['質量(最小)',p.masse?p.masse+' M⊕':'—',1],['公轉週期',p.per?p.per+' 天':'—',1],['平衡溫度',p.eqt?p.eqt+' K':'—',2],['發現年份',p.yr||'—',1]])},
         mesh:mesh,halo:halo,pivot:pivot,w:1.4/Math.max(0.8,Math.pow(parseFloat(p.per)||5,0.5))});
     });
     g.userData.bodies=bodies;
@@ -838,8 +1007,16 @@ const veil=document.getElementById('veil');
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-    const disk=new THREE.Points(geo,new THREE.PointsMaterial({size:0.028,vertexColors:true,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const disk=new THREE.Points(geo,new THREE.PointsMaterial({size:0.028,vertexColors:true,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending,depthWrite:false}));
     g.add(disk);g.userData.disk=disk;
+    /* 銀河結構底圖:NASA/JPL-Caltech/ESO/R. Hurt 的藝術想像圖(公有領域)。
+       我們在銀河內部,不存在俯瞰照片——這張是觀測推導的結構模型繪製,卡片與頁尾都標明了。
+       平躺在 XZ 平面(和粒子盤同一個面),粒子盤降到 0.55 透明度當閃爍層疊在上面。 */
+    const mwPlane=new THREE.Mesh(new THREE.PlaneGeometry(6.0,6.0),
+      new THREE.MeshBasicMaterial({map:galTexture('mw'),transparent:true,blending:THREE.AdditiveBlending,
+        depthWrite:false,side:THREE.DoubleSide,opacity:0.95}));
+    mwPlane.rotation.x=-Math.PI/2;
+    g.add(mwPlane);
     g.add(glowSprite(0xffe9c4,1.4)); // 銀心
     const cl=labelSprite(T('galacticCenter'),'#ffd9a0');cl.position.y=0.5;g.add(cl);
     // 太陽位置:距銀心約2.6萬光年(半徑5萬) → 0.52 比例處,獵戶臂上
@@ -850,26 +1027,49 @@ const veil=document.getElementById('veil');
     const el=labelSprite(T('galRadius'),'#5a7a9a');el.position.set(2.4,0.25,-2.4);g.add(el);
     const hit=new THREE.Mesh(new THREE.SphereGeometry(3.4,10,8),new THREE.MeshBasicMaterial({visible:false}));
     g.add(hit);hit.userData.bi=0;
-    bodies.push({card:{zh:GALAXY_FACTS.zh,en:GALAXY_FACTS.en,feat:lz(()=>T('galaxyFeat')),src:lz(()=>srcT(SRC_SKETCH)),
+    /* 銀河已經佔滿畫面,選中它若照「整體佔短邊 44%」算會變成推遠。
+       改成把焦點放在「太陽所在的那一圈」(半徑 1.5,約當太陽的銀心距),
+       選中時真的往內飛,看得到旋臂結構與太陽標記放大。 */
+    bodies.push({visR:1.5,card:{zh:GALAXY_FACTS.zh,en:GALAXY_FACTS.en,
+      tags:[3,2],
+      feat:lz(()=>T('galaxyFeat')),src:lz(()=>srcT(SRC_MW_ART)),
       rows:lz(()=>LANG==='en'?ROWS_EN.galaxy:GALAXY_FACTS.rows)},mesh:hit});
     g.userData.bodies=bodies;
     return g;
   }
-  /* ---------- 本星系群(示意) ---------- */
+  /* ---------- 本星系群 ----------
+     方位:真實赤經/赤緯(SIMBAD)轉黃道單位向量,所以「M31 在哪個方向」是真的。
+     徑向:16 萬~274 萬光年跨 17 倍,等比會讓麥哲倫雲全部擠在原點,故對數壓縮(卡片有標)。
+     外觀:改用真實觀測影像貼片(銀河系除外——沒有俯瞰照片,用標明的藝術想像圖)。 */
   function buildGroup(){
     const g=new THREE.Group();
     const bodies=[];
-    const rOfLy=ly=>ly<=0?0:0.9+2.9*Math.log10(ly/120000)/Math.log10(2700000/120000);
+    const rOfLy=ly=>ly<=0?0:0.95+2.85*Math.log10(ly/140000)/Math.log10(2740000/140000);
     LOCAL_GROUP.forEach((s,i)=>{
+      const a=ASTRO_GAL[s.id];
       const R=rOfLy(s.dist);
-      const th=i*2.1+0.5;
-      const posV=new THREE.Vector3(R*Math.cos(th),0.22*Math.sin(i*2.3),R*Math.sin(th));
-      const sp=glowSprite(s.color,s.id==='m31'?0.85:s.id==='mw'?0.7:0.45);sp.position.copy(posV);g.add(sp);
-      const hit=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,6),new THREE.MeshBasicMaterial({visible:false}));
+      // 場景 (x,y,z) = 黃道 (x, z, y):黃道面 = 場景 XZ 平面,與太陽系層同一個面
+      const posV=a?new THREE.Vector3(a.u[0]*R,a.u[2]*R,a.u[1]*R):new THREE.Vector3(0,0,0);
+      const m=GAL_IMG[s.id];
+      const size=m?m.size:0.45;
+      const img=galSprite(s.id,size);img.position.copy(posV);g.add(img);
+      // 影像底下墊一點柔光,遠看仍有「一個亮點」的辨識度,近看是影像本身
+      const gl=glowSprite(s.color,size*0.42);gl.position.copy(posV);gl.material.opacity=0.55;g.add(gl);
+      const visR=size*0.5;                        // 影像半徑:焦點縮放與名稱標籤都用它
+      const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(visR,0.34),8,6),new THREE.MeshBasicMaterial({visible:false}));
       hit.position.copy(posV);g.add(hit);
       const bi=bodies.length;hit.userData.bi=bi;
-      bodies.push({card:{zh:s.zh,en:s.en,feat:lz(()=>L(s.feat,FEAT_EN[s.id]).replace(/\.$/,'')+T('sketchSuffix')),src:lz(()=>srcT(SRC_SKETCH)),
-        rows:lz(()=>LANG==='en'?(ROWS_EN[s.id]||s.rows):s.rows)},mesh:hit});
+      const isArt=m&&m.kind==='art';
+      bodies.push({visR:visR,card:{zh:s.zh,en:s.en,
+        tags:[isArt?3:1,2],
+        feat:lz(()=>L(s.feat,FEAT_EN[s.id]).replace(/\.$/,'')+T(isArt?'artImgSuffix':'realImgSuffix')+T('sketchSuffix')),
+        src:lz(()=>srcT(isArt?SRC_MW_ART:SRC_GALPOS)+' · '+T('imgCredit')+': '+m.cr+' ('+m.lic+')'),
+        rows:lz(()=>{
+          const base=(LANG==='en'?(ROWS_EN[s.id]||s.rows):s.rows).slice();
+          if(a)base.push([T('raLbl'),a.ra.toFixed(3)+'°',1],[T('decLbl'),(a.dec>=0?'+':'')+a.dec.toFixed(3)+'°',1]);
+          if(m)base.push([T('bandLbl'),LANG==='en'?m.band.replace('可見光 + Hα','Visible + Hα').replace('可見光(雙色合成)','Visible (2-colour)').replace('可見光','Visible').replace('紅外(假色)','Infrared (false colour)').replace('藝術想像圖','Artist impression'):m.band,isArt?3:1]);
+          return base;
+        })},mesh:hit});
     });
     g.userData.bodies=bodies;
     return g;
@@ -881,7 +1081,8 @@ const veil=document.getElementById('veil');
       if(o.geometry)o.geometry.dispose();
       if(o.material){
         const ms=Array.isArray(o.material)?o.material:[o.material];
-        ms.forEach(m=>{if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()});
+        // keepAlive = 全域共用的星系影像貼圖,換層不回收(回收了下次進來會是空白)
+        ms.forEach(m=>{if(m.map&&m.map.isCanvasTexture&&!m.map.userData.keepAlive)m.map.dispose();m.dispose()});
       }
     });
   }
@@ -945,7 +1146,7 @@ const veil=document.getElementById('veil');
       if(!txt)return;
       const el=document.createElement('div');el.className='nlab';el.textContent=txt;
       nameLayer.appendChild(el);
-      const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+      const gr=b.visR||(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
       nameItems.push({el:el,obj:obj,bi:i,r:Math.min(gr*0.75,0.55),w:estW(txt,fs),h:fs+4,shown:false});
     });
   }
@@ -1062,7 +1263,7 @@ const veil=document.getElementById('veil');
   window.__bodyPx=function(bi){
     const b=BODIES[bi];if(!b||!camera3)return 0;
     const obj=b.mesh||b.hit;if(!obj)return 0;
-    const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+    const gr=b.visR||(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
     obj.getWorldPosition(_pv);obj.getWorldScale(_psc);
     _pv2.copy(_pv).addScaledVector(_pup,gr*Math.abs(_psc.x||1));
     _pv.project(camera3);_pv2.project(camera3);
@@ -1093,7 +1294,9 @@ const veil=document.getElementById('veil');
   function focusZoomFor(bi){
     const b=BODIES[bi];if(!b||!camera3)return 0;
     const obj=b.mesh||b.hit;if(!obj)return 0;
-    const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+    // visR = 看得見的半徑。外層星系的 mesh 是「看不見的命中球」,球半徑不等於影像大小,
+    // 沒有這個覆寫就會照命中球去框,結果影像只佔畫面一小塊 → 使用者感覺「沒有放大」。
+    const gr=b.visR||(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
     obj.getWorldScale(_psc);
     const unitR=gr*Math.abs(_psc.x||1)/(rig.scale.x||1);   // scale=1 時的世界半徑
     if(!(unitR>0))return 0;
@@ -1408,7 +1611,19 @@ function updateCard(){
   const c=BODIES[i].card;
   document.getElementById('pcName').textContent=LANG==='en'?c.en:c.zh;
   document.getElementById('pcEn').textContent=LANG==='en'?c.zh:c.en;
-  document.getElementById('pcRows').innerHTML=rz(c.rows).map(r=>'<div class="prow"><span class="k">'+rowK(r[0])+'</span><span class="v">'+rowV(r[1])+'</span></div>').join('');
+  /* 每列前面的 ● 標出這個數字是「觀測值 / 推導值 / 藝術想像」,顏色與上方 chip 對應。
+     沒標的列 = 沿用該天體卡片主標籤(chip),不再重複畫點。 */
+  document.getElementById('pcRows').innerHTML=rz(c.rows).map(r=>{
+    const p=PROV[r[2]];
+    const dot=p?'<i style="color:'+p.c+'" title="'+(LANG==='en'?p.en:p.zh)+'">●</i>':'';
+    return '<div class="prow"><span class="k">'+dot+rowK(r[0])+'</span><span class="v">'+rowV(r[1])+'</span></div>';
+  }).join('');
+  /* 卡片頂端的出處 chip:一眼看出這張卡整體是實測、推導,還是藝術想像 */
+  const tags=rz(c.tags)||[];
+  document.getElementById('pcTags').innerHTML=tags.map(k=>{
+    const p=PROV[k];if(!p)return '';
+    return '<span class="ptag" style="color:'+p.c+'" title="'+p.t[LANG==='en'?1:0]+'">'+(LANG==='en'?p.en:p.zh)+'</span>';
+  }).join('');
   document.getElementById('pcFeat').textContent=rz(c.feat);
   document.getElementById('pcSrc').textContent=rz(c.src);
   card.classList.toggle('zoomed',focusZoom>0);
