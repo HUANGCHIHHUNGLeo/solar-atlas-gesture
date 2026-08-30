@@ -28,10 +28,10 @@ Everything runs in the browser. No server, no build step, no data leaves your ma
 
 全部在瀏覽器裡跑。沒有後端、不用編譯，影像完全在本機由 MediaPipe 處理，不會上傳到任何地方。
 
-| | |
-|---|---|
-| ![Saturn with its NASA data card](assets/screenshot-saturn.png) | ![The Milky Way with the Sun marked on the Orion Arm](assets/screenshot-milkyway.png) |
-| Spin Saturn, read its NASA card | Zoom out until the Sun is one label on the Orion Arm |
+| | | |
+|---|---|---|
+| ![Saturn with its NASA data card](assets/screenshot-saturn.png) | ![The Milky Way with the Sun marked on the Orion Arm](assets/screenshot-milkyway.png) | ![The TRAPPIST-1 system](assets/screenshot-trappist1.png) |
+| Spin Saturn, read its NASA card | Zoom out until the Sun is one label on the Orion Arm | Fly into TRAPPIST-1 |
 
 **Why:** reading a table of orbital periods is forgettable. Spinning Saturn with your palm, pinching until the whole Solar System collapses into one dot among the nearby stars, and then flying into the TRAPPIST-1 system — that sticks.
 
