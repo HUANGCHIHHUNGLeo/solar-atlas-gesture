@@ -6,7 +6,11 @@
 
 ![Solar Atlas: one continuous zoom from Saturn to the Local Group](assets/hero.gif)
 
-### ▶ [Try the live demo →](https://leoaido.com/fleet/solar/)
+### ▶ [Try the live demo →](https://huangchihhungleo.github.io/solar-atlas-gesture/ 
+<!-- mirror: https://leoaido.com/fleet/solar/ -->)
+
+**Play it here:** https://huangchihhungleo.github.io/solar-atlas-gesture/ (also mirrored at https://leoaido.com/fleet/solar/)
+
 
 No install, no sign-up, no server. Allow the camera to control it with your hand — or press **WATCH THE TOUR** and see the whole scale jump without a camera at all. Mouse and touch work everywhere too.
 
