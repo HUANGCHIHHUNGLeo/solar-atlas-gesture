@@ -67,6 +67,22 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 .ab.tourOn{background:rgba(255,179,71,.18);border-color:rgba(255,179,71,.7);color:#ffb347}
 .ab.layerOff{opacity:.45;border-style:dashed}
 
+/* 開場捏合校正:每個人手指長度/相機距離不同,pinch 比值分布也不同 */
+#calBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:none;
+  width:min(88vw,340px);text-align:center;padding:22px 20px 18px;
+  background:rgba(2,10,18,.88);border:1px solid rgba(0,217,255,.45);border-radius:5px;
+  box-shadow:0 0 34px rgba(0,217,255,.25);backdrop-filter:blur(3px)}
+#calBox.on{display:block}
+#calTitle{font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:2px;color:#7fdcff;line-height:1.7}
+#calStep{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#cfe9f5;margin-top:12px;line-height:1.7}
+#calBar{margin:12px auto 0;display:flex;gap:7px;justify-content:center}
+#calBar i{width:26px;height:3px;border-radius:2px;background:rgba(0,217,255,.18);transition:background .2s,box-shadow .2s}
+#calBar i.done{background:#ffb347;box-shadow:0 0 10px rgba(255,179,71,.85)}
+#calSkip{margin-top:16px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;
+  color:rgba(159,184,196,.85);background:none;border:1px solid rgba(159,184,196,.4);border-radius:3px;padding:6px 12px;cursor:pointer}
+#calSkip:hover,#calSkip:active{color:#cfe9f5;border-color:rgba(159,184,196,.75)}
+#calBox.done #calTitle{color:#ffb347;text-shadow:0 0 12px rgba(255,179,71,.6)}
+
 /* 語言切換 */
 #langBtn{position:absolute;left:12px;top:calc(64px + env(safe-area-inset-top));z-index:6;
   font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:#7fdcff;
@@ -157,6 +173,14 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <button class="ab" data-act="dwarfs" id="dwarfBtn">矮行星:開</button>
   <button class="ab" data-act="names" id="nameBtn">名稱:開</button>
   <button class="ab" data-act="up" id="upBtn">星際 ↑</button>
+  <button class="ab" data-act="recal" id="recalBtn" style="display:none">重新校正</button>
+</div>
+
+<div id="calBox">
+  <div id="calTitle">先讓系統認識你的手</div>
+  <div id="calStep">捏合 3 次:0/3</div>
+  <div id="calBar"><i></i><i></i><i></i></div>
+  <button id="calSkip" type="button">跳過</button>
 </div>
 
 <div class="foot" id="footBar">NASA NSSDC / EXOPLANET ARCHIVE · <span id="footTex">貼圖</span> <a href="https://www.solarsystemscope.com/textures/" rel="license">Solar System Scope CC BY 4.0</a></div>
@@ -334,6 +358,11 @@ const UI={
  namesOn:['名稱:開','NAMES: ON'],namesOff:['名稱:關','NAMES: OFF'],
  upStellar:['星際 ↑','INTERSTELLAR ↑'],upGalaxy:['銀河 ↑','GALAXY ↑'],upGroup:['星系群 ↑','LOCAL GROUP ↑'],
  tex:['貼圖','Textures'],
+ recal:['重新校正','RECALIBRATE'],
+ calTitle:['先讓系統認識你的手','Let the system learn your hand'],
+ calSkip:['跳過','Skip'],
+ calDone:['已依你的手調整','Tuned to your hand'],
+ calHold:['把手放進畫面','Hold your hand in frame'],
  tagSolar:['SOLAR SYSTEM','SOLAR SYSTEM'],
  tagStellar:['NEARBY STARS · 星際','NEARBY STARS'],
  tagExo:['EXOPLANET SYSTEM','EXOPLANET SYSTEM'],
@@ -354,6 +383,7 @@ const UI={
  trappistNote:[';TRAPPIST-1 距離遠超鄰近星際圖範圍,位置為壓縮示意',' · TRAPPIST-1 lies far beyond the range of this nearby-star map; its position is compressed for display.']
 };
 const T=k=>UI[k][LANG==='en'?1:0];
+const calStepTxt=(d,n)=>LANG==='en'?('Pinch '+n+' times: '+d+'/'+n):('捏合 '+n+' 次:'+d+'/'+n);
 const nPlFeat=n=>LANG==='en'?(n+' confirmed planet'+(n>1?'s':'')+' — tap again to fly there.'):('已確認 '+n+' 顆行星,再點一下飛過去看');
 
 /* =====================================================================
@@ -1053,6 +1083,7 @@ function fireAirBtn(b){
   else if(a==='dwarfs')toggleLayer('dwarfs');
   else if(a==='names')toggleLayer('names');
   else if(a==='up')goUpScale();
+  else if(a==='recal'){if(window.__startCal)window.__startCal()}
 }
 document.querySelectorAll('.ab').forEach(b=>b.addEventListener('click',()=>fireAirBtn(b)));
 /* 免鏡頭導覽:沒授權鏡頭 / 追蹤失敗的人,也能看到尺度貫穿那一下 */
@@ -1100,6 +1131,9 @@ function applyLangStatic(){
   const nb=document.getElementById('nameBtn');nb.textContent=T(showNames?'namesOn':'namesOff');nb.classList.toggle('layerOff',!showNames);
   document.getElementById('camToggle').setAttribute('aria-label',LANG==='en'?'Toggle camera preview':'切換鏡頭預覽');
   document.getElementById('langBtn').textContent=LANG==='en'?'中文':'EN';
+  document.getElementById('recalBtn').textContent=T('recal');
+  document.getElementById('calSkip').textContent=T('calSkip');
+  if(window.__calRelang)window.__calRelang();   // 校正面板開著時換語言,提示文字跟著換
 }
 function setLang(l){
   LANG=l;
@@ -1140,6 +1174,157 @@ const gvel=document.getElementById('gvel');
 const gscaleEl=document.getElementById('gscale');
 const msg=t=>{loadMsg.style.display='block';loadMsg.textContent=t};
 
+/* ===== 開場捏合校正(issue #3) =====
+   為什麼要校正:pinch 指標是 d(拇指,食指)/d(手腕,中指根) 的比值。手指長度、指節比例、
+   相機距離都會改變這個比值的分布,固定門檻 0.40/0.62 對某些人太敏感、對某些人按不下去。
+   做法:量測「這個使用者」實際捏合時的最低值與張開時的最高值(取各次的中位數,抗離群),
+   再用同一組比例常數把門檻放回他的區間裡。
+   比例常數怎麼來的:典型手的 lo≈0.15 hi≈1.00(span 0.85),原本的預設值換算成區間內比例
+   就是 (0.40-0.15)/0.85=0.29、(0.62-0.15)/0.85=0.55——所以下面的 0.29/0.55 對典型手會
+   還原出原本的 0.40/0.62,只有分布不同的人才會被移動。SCALE_K 同理:span 變小代表同樣的
+   物理動作只產生較小的 dP,增益要等比放大才不會「捏了半天不動」。 */
+const CAL_KEY='solarAtlasCal';
+const CAL_DEF={on:0.40,off:0.62,k:5.5};
+const CAL_SPAN_REF=0.85;              // 典型手的 pinch 動態範圍(推導比例常數的基準)
+const CAL_ON_R=0.29,CAL_OFF_R=0.55;   // 門檻在使用者區間內的相對位置
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const median=a=>{const s=[...a].sort((x,y)=>x-y);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const CAL={
+  on:CAL_DEF.on,off:CAL_DEF.off,k:CAL_DEF.k,custom:false,
+  running:false,need:3,reps:[],
+  obsMin:Infinity,obsMax:-Infinity,phase:'open',curMin:Infinity,openPeak:-Infinity,
+  /* 從量到的分布推門檻;span 太小(沒真的捏)就退回預設,不要拿壞資料蓋掉好預設 */
+  derive(reps){
+    if(!reps||reps.length<2)return null;
+    const lo=median(reps.map(r=>r.min)),hi=median(reps.map(r=>r.max));
+    const span=hi-lo;
+    if(!(span>0.25))return null;
+    let on=clamp(lo+CAL_ON_R*span,0.12,0.72);
+    let off=clamp(lo+CAL_OFF_R*span,on+0.10,1.15);   // 遲滯至少 0.10,避免抖動時反覆進出 GRAB
+    const k=clamp(CAL_DEF.k*CAL_SPAN_REF/span,3,12);
+    return {on:+on.toFixed(4),off:+off.toFixed(4),k:+k.toFixed(3),lo:+lo.toFixed(4),hi:+hi.toFixed(4),span:+span.toFixed(4),n:reps.length};
+  },
+  apply(d){if(!d)return false;this.on=d.on;this.off=d.off;this.k=d.k;this.custom=true;return true},
+  useDefaults(){this.on=CAL_DEF.on;this.off=CAL_DEF.off;this.k=CAL_DEF.k;this.custom=false},
+  load(){
+    try{
+      const raw=localStorage.getItem(CAL_KEY);if(!raw)return null;
+      const d=JSON.parse(raw);
+      if(d&&d.skipped){this.useDefaults();return d}
+      if(d&&typeof d.on==='number'&&typeof d.off==='number'&&typeof d.k==='number'&&d.off>d.on){this.apply(d);return d}
+    }catch(e){}
+    return null;
+  },
+  save(d){try{localStorage.setItem(CAL_KEY,JSON.stringify(Object.assign({v:1,ts:Date.now()},d)))}catch(e){}},
+  begin(need){this.running=true;this.need=need||3;this.reps=[];this.obsMin=Infinity;this.obsMax=-Infinity;this.phase='open';this.curMin=Infinity;this.openPeak=-Infinity;return this},
+  cancel(){this.running=false},
+  /* 一幀一個原始 pinch 比值。用「觀察到的區間」做相對門檻,不預設任何絕對值,
+     所以對比值偏高或偏低的手都能數對次數 */
+  feed(v){
+    if(!this.running||!isFinite(v))return this.progress();
+    if(v<this.obsMin)this.obsMin=v;
+    if(v>this.obsMax)this.obsMax=v;
+    const span=this.obsMax-this.obsMin;
+    if(this.phase==='open'&&v>this.openPeak)this.openPeak=v;
+    if(span>=0.20){
+      const closeT=this.obsMin+0.35*span,openT=this.obsMin+0.70*span;
+      if(this.phase==='open'){
+        if(v<closeT){this.phase='close';this.curMin=v}
+      }else{
+        if(v<this.curMin)this.curMin=v;
+        if(v>openT){
+          this.reps.push({min:this.curMin,max:isFinite(this.openPeak)?this.openPeak:this.obsMax});
+          this.phase='open';this.openPeak=v;this.curMin=Infinity;
+          if(this.reps.length>=this.need)this.running=false;
+        }
+      }
+    }
+    return this.progress();
+  },
+  progress(){return {done:this.reps.length,need:this.need,finished:!this.running&&this.reps.length>=this.need}}
+};
+CAL.load();
+
+/* ===== 揮動 vs 收手:用手部軸向 + 邊界框方向(issue #2) =====
+   社群(u/Fearless_Resource829)指出:刻意揮動時手的朝向維持一致,收手時手腕會旋轉、
+   整隻手往下傾。所以判別訊號取兩個:
+     1. 手軸角 θ = atan2(lm[9].y-lm[0].y, lm[9].x-lm[0].x)(手腕→中指根),其變化率 rot(度/秒)
+        —— 揮動時 rot 小(方向穩定),收手時手腕旋轉 rot 大
+     2. axisDown = 手軸的 y 分量 / 長度,+1 代表手指朝正下方 —— 收手時手往下傾,axisDown 上升
+   再配上邊界框中心的位移方向(橫向佔比 horizDom / 縱向佔比 vertDom)。
+   比原本準在哪:原本只看「在畫面下半 + 往下移」(硬性下緣死區),畫面下方的合法橫向揮動
+   會被一起殺掉;現在只要方向穩定且以橫向為主,就算在畫面很低的位置也判為揮動。 */
+const ROT_TURN=140,ROT_STABLE=95;     // 度/秒:轉這麼快=手腕在轉;低於 STABLE=朝向穩定
+const AXIS_DOWN=0.10;                 // 手軸越過水平往下傾
+const VERT_DOM=0.55,HORIZ_DOM=0.60;   // 位移的縱/橫向佔比門檻
+const HAND={
+  prevAng:null,rot:0,axisDown:-1,box:null,
+  reset(){this.prevAng=null;this.rot=0;this.axisDown=-1;this.box=null},
+  update(lm,dt){
+    const ax=lm[9].x-lm[0].x,ay=lm[9].y-lm[0].y;
+    const len=Math.hypot(ax,ay)||1e-6;
+    const ang=Math.atan2(ay,ax)*180/Math.PI;
+    let d=0;
+    if(this.prevAng!=null){d=ang-this.prevAng;while(d>180)d-=360;while(d<-180)d+=360}
+    this.prevAng=ang;
+    this.rot=this.rot*0.6+(Math.abs(d)/Math.max(dt,1e-3))*0.4;   // EMA,單幀誤偵測不會直接翻判定
+    this.axisDown=ay/len;
+    let x0=1,y0=1,x1=0,y1=0;
+    for(const p of lm){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y}
+    this.box={x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,w:x1-x0,h:y1-y0};
+    return this;
+  }
+};
+/* rdx:世界座標右移為正(已鏡像);rdy:畫面往下為正 */
+function classifyMotion({rdx,rdy,rot,axisDown}){
+  const ax=Math.abs(rdx),ay=Math.abs(rdy),tot=ax+ay+1e-6;
+  const horizDom=ax/tot,vertDom=ay/tot;
+  const stable=rot<ROT_STABLE;
+  const waving=horizDom>=HORIZ_DOM&&stable;
+  const retracting=!waving&&rdy>0&&((rot>=ROT_TURN&&vertDom>=0.50)||(axisDown>AXIS_DOWN&&vertDom>=VERT_DOM));
+  return {horizDom:+horizDom.toFixed(3),vertDom:+vertDom.toFixed(3),rot:+rot.toFixed(1),axisDown:+axisDown.toFixed(3),stable,waving,retracting};
+}
+/* 程式化驗證用的掛載點(headless 測試注入 landmark 走完整條判定,不需要真鏡頭) */
+window.__gtest={CAL,HAND,classifyMotion,CAL_KEY,
+  thresholds:()=>({GRAB_ON:CAL.on,GRAB_OFF:CAL.off,SCALE_K:CAL.k,custom:CAL.custom})};
+
+/* ---------- 校正面板 ---------- */
+const calBox=document.getElementById('calBox'),calTitle=document.getElementById('calTitle'),
+      calStep=document.getElementById('calStep'),calBar=document.getElementById('calBar'),
+      calSkip=document.getElementById('calSkip'),recalBtn=document.getElementById('recalBtn');
+let calDoneTimer=0;
+function calRender(){
+  calTitle.textContent=T('calTitle');
+  const p=CAL.progress();
+  calStep.textContent=p.done===0&&CAL.obsMax===-Infinity?T('calHold'):calStepTxt(p.done,p.need);
+  [...calBar.children].forEach((el,i)=>el.classList.toggle('done',i<p.done));
+}
+window.__calRelang=()=>{if(calBox.classList.contains('on')&&!calBox.classList.contains('done'))calRender()};
+function startCal(){
+  clearTimeout(calDoneTimer);
+  CAL.begin(3);
+  calBox.classList.remove('done');calBox.classList.add('on');
+  calSkip.style.display='';
+  calRender();
+}
+function finishCal(){
+  const d=CAL.derive(CAL.reps);
+  if(d)CAL.save(d),CAL.apply(d);else CAL.useDefaults();
+  CAL.cancel();
+  calBox.classList.add('done');calSkip.style.display='none';
+  calTitle.textContent=T('calDone');calStep.textContent='';
+  [...calBar.children].forEach(el=>el.classList.add('done'));
+  calDoneTimer=setTimeout(()=>{calBox.classList.remove('on','done');calSkip.style.display=''},1900);
+}
+function skipCal(){
+  CAL.cancel();CAL.useDefaults();
+  try{localStorage.setItem(CAL_KEY,JSON.stringify({v:1,skipped:true,ts:Date.now()}))}catch(e){}
+  clearTimeout(calDoneTimer);calBox.classList.remove('on','done');
+}
+calSkip.addEventListener('click',skipCal);
+window.__startCal=startCal;
+window.__gtest.startCal=startCal;window.__gtest.finishCal=finishCal;
+
 btn.addEventListener('click',async()=>{
   btn.disabled=true;
   try{
@@ -1167,7 +1352,11 @@ btn.addEventListener('click',async()=>{
       camToggle.classList.toggle('on',show);
       camToggle.classList.toggle('lift',show);
     });
+    recalBtn.style.display='';
     runLoop(landmarker);
+    // 沒校正過(也沒按過跳過)的人:進來先做一次,之後靠「重新校正」自己重跑
+    let hasCal=false;try{hasCal=!!localStorage.getItem(CAL_KEY)}catch(e){}
+    if(!hasCal)startCal();
   }catch(err){
     btn.disabled=false;
     console.error(err);
@@ -1183,8 +1372,7 @@ function runLoop(landmarker){
   const mkPinchF=()=>new OneEuroFilter(30,1.5,0.25,1.0);
   const fPx=mkMotionF(),fPy=mkMotionF(),fHx=mkMotionF(),fHy=mkMotionF(),fPinch=mkPinchF(),fTx=mkMotionF(),fTy=mkMotionF();
   const FILTERS=[fPx,fPy,fHx,fHy,fPinch,fTx,fTy];
-  const GRAB_ON=0.40,GRAB_OFF=0.62;
-  const SCALE_K=5.5;
+  // GRAB_ON/GRAB_OFF/SCALE_K 改由 CAL 提供(見上方校正說明),每幀取當下值,校正完立即生效
   const SMOOTH=0.6;
   const K_GRAB=8.0,K_PALM=6.5;
   const SCALE_MIN=0.18,SCALE_MAX=7.0; // 縮到 0.32 以下會觸發跨尺度(遊戲式 LOD)
@@ -1193,14 +1381,14 @@ function runLoop(landmarker){
   const POINT_EXT=1.6,POINT_CURL=1.15,DWELL_MS=420;
   const FIST_ON=1.2,FIST_OFF=1.5;
   const EDGE_FADE=0.15,EXIT_SPEED=1.2;
-  /* 收手保護(Leo 8/30):捏合放開後手會自然往下放,那個下移不該被當成撥動
-     RELEASE_COOL_MS 冷卻期內不注入新動量;BOTTOM_* 對畫面下緣加強衰減;
-     DOWN_* 判定「往下收手」直接不注入;INTENT_* 讓使用者主動重新撥動時立刻解除冷卻(不變鈍) */
-  const RELEASE_COOL_MS=750;
-  const BOTTOM_FADE=0.62,BOTTOM_DEAD=0.78;
-  const DOWN_ZONE=0.48,DOWN_RATIO=1.2;
-  const INTENT_SPEED=1.1,INTENT_FRAMES=3;
-  let releaseCoolUntil=0,intentFrames=0;
+  /* 收手保護:主判定改用手部軸向 + 邊界框方向(classifyMotion,見上方 issue #2 說明)。
+     原本的「畫面下半 + 往下移」硬性死區會誤殺畫面下方的合法揮動,現在只當後備:
+     門檻放寬(FADE 0.62→0.74、DEAD 0.78→0.94、冷卻 750→420ms、INTENT 3→2 幀),
+     而且判定為 waving 時完全不套用下緣衰減 */
+  const RELEASE_COOL_MS=420;
+  const BOTTOM_FADE=0.74,BOTTOM_DEAD=0.94;
+  const INTENT_SPEED=1.1,INTENT_FRAMES=2;
+  let releaseCoolUntil=0,intentFrames=0,lastMotion=null;
   let lastVT=-1,prevNow=null;
   let pinchS=null,prevPinchS=null;
   let grabbing=false,palmTracking=false,fisted=false;
@@ -1239,6 +1427,7 @@ function runLoop(landmarker){
     inferMs=inferMs*0.8+(performance.now()-t0)*0.2;
     fpsN++;if(now-fpsT>1000){fpsShow=Math.round(fpsN*1000/(now-fpsT));gfps.textContent=fpsShow;fpsN=0;fpsT=now}
     const hands=res.landmarks||[];
+    const GRAB_ON=CAL.on,GRAB_OFF=CAL.off,SCALE_K=CAL.k;
     if(camBox.style.display==='block'){
       if(skel.width!==video.videoWidth){skel.width=video.videoWidth;skel.height=video.videoHeight}
       ctx.clearRect(0,0,skel.width,skel.height);
@@ -1250,6 +1439,22 @@ function runLoop(landmarker){
         ctx.fillStyle='#ffb347';
         for(const p of lm){ctx.beginPath();ctx.arc(p.x*skel.width,p.y*skel.height,3,0,7);ctx.fill()}
       }
+    }
+    /* 校正中:只量測,不做任何互動(避免校正的捏合把地球轉飛) */
+    if(CAL.running||calBox.classList.contains('on')){
+      grabbing=palmTracking=biScaling=false;dragging=false;velX=velY=0;
+      pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();
+      if(CAL.running){
+        if(hands.length){
+          const lm=hands[0];
+          const pd=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y,(lm[a].z||0)-(lm[b].z||0));
+          CAL.feed(pd(4,8)/Math.max(pd(0,9),1e-6));
+        }
+        calRender();
+        if(!CAL.running&&CAL.reps.length>=CAL.need)finishCal();
+      }
+      gtxt.textContent='CALIBRATING';gtxt.className='palm';
+      return;
     }
     if(hands.length===0){
       if(grabbing){
@@ -1266,7 +1471,7 @@ function runLoop(landmarker){
       pinchS=prevPinchS=null;vEX=vEY=0;
       if(hoverIdx>=0){hoverIdx=-1;updateCard()}
       hoverSince=0;tapDone=false;btnHover=null;btnFired=false; // 手離開畫面要清 dwell 狀態,否則同一顆按鈕再也按不到
-      handWasMissing=false;clearReleaseGrace();
+      handWasMissing=false;clearReleaseGrace();HAND.reset();
       for(const f of FILTERS)f.reset();
       gtxt.textContent='NO HAND';gtxt.className='';gpinch.textContent='--';
       if(DEBUG)drawDbg(null,0,0,dt);
@@ -1298,6 +1503,7 @@ function runLoop(landmarker){
       return;
     }
     const ts=now/1000;
+    HAND.update(hands[0],dt);   // 手軸角速度 + 邊界框:揮動/收手判別的原始訊號
     const h=hinfo[0];
     h.px=fPx.filter(h.px,ts);h.py=fPy.filter(h.py,ts);
     h.hx=fHx.filter(h.hx,ts);h.hy=fHy.filter(h.hy,ts);
@@ -1395,12 +1601,14 @@ function runLoop(landmarker){
           let w=Math.max(0,Math.min(1,edge/EDGE_FADE));
           const rdx=-dx,rdy=dy,spN=Math.hypot(rdx,rdy)/dt;
           if(edge<EDGE_FADE&&spN>EXIT_SPEED&&((h.px<0.5&&rdx<0)||(h.px>0.5&&rdx>0)||(h.py<0.5&&rdy<0)||(h.py>0.5&&rdy>0)))w=0;
-          // 下緣加強衰減:手放到畫面下緣=準備休息,權重歸零
-          if(h.py>BOTTOM_FADE)w*=Math.max(0,Math.min(1,(BOTTOM_DEAD-h.py)/(BOTTOM_DEAD-BOTTOM_FADE)));
-          // 明確「往下收手」(下半區 + 主要是往下移):不注入
-          const dropping=(h.py>DOWN_ZONE&&rdy>0&&rdy>DOWN_RATIO*Math.abs(rdx));
+          // 主判定:手軸方向穩定且以橫向為主=刻意揮動;手腕在轉或手軸往下傾+往下移=收手
+          const mo=classifyMotion({rdx,rdy,rot:HAND.rot,axisDown:HAND.axisDown});
+          lastMotion=mo;
+          // 下緣衰減降級為後備:判定是揮動就不套用,畫面下方的合法揮動不再被吃掉
+          if(!mo.waving&&h.py>BOTTOM_FADE)w*=Math.max(0,Math.min(1,(BOTTOM_DEAD-h.py)/(BOTTOM_DEAD-BOTTOM_FADE)));
+          const dropping=mo.retracting;
           if(dropping)w=0;
-          // 冷卻:放開捏合後的殘留不算撥動;但偵測到明確新意圖(連續數幀夠快、且不是往下收手)就立刻解除
+          // 冷卻:放開捏合後的殘留不算撥動;但偵測到明確新意圖(連續數幀夠快、且不是收手)就立刻解除
           if(now<releaseCoolUntil){
             if(!dropping&&speed>INTENT_SPEED&&w>0){
               if(++intentFrames>=INTENT_FRAMES){releaseCoolUntil=0;logEv('COOL-BREAK')}
@@ -1425,6 +1633,9 @@ function runLoop(landmarker){
       'FPS '+fpsShow+' · INFER '+inferMs.toFixed(1)+'ms · dt '+(dt*1000).toFixed(0)+'ms\n'+
       (hinfo?('pinch raw '+hinfo[0].pinch.toFixed(3)+' → S '+(pinchS==null?'--':pinchS.toFixed(3))+'\n'+
       'pinchVel '+pinchVel.toFixed(2)+'/s · speed '+speed.toFixed(2)+'/s\n'):'no hand\n')+
+      'thr on '+CAL.on.toFixed(2)+' off '+CAL.off.toFixed(2)+' k '+CAL.k.toFixed(1)+(CAL.custom?' (cal)':' (def)')+'\n'+
+      'rot '+HAND.rot.toFixed(0)+'/s · axisDown '+HAND.axisDown.toFixed(2)+
+        (lastMotion?(' · H '+lastMotion.horizDom.toFixed(2)+(lastMotion.waving?' WAVE':'')+(lastMotion.retracting?' RETRACT':'')):'')+'\n'+
       'vel ('+velX.toFixed(2)+','+velY.toFixed(2)+') · scale '+sphereScale.toFixed(2)+'\n'+
       'hover '+hoverIdx+' sel '+selIdx+' tour '+tourIdx+'\n'+
       '--- log ---\n'+dbgLog.join('\n');

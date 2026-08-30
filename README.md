@@ -116,7 +116,9 @@ assets/         README hero GIF and screenshots
 
 - **Hand tracking** — MediaPipe `HandLandmarker` in VIDEO mode, GPU delegate, up to 2 hands, 21 landmarks each.
 - **Smoothing** — a One Euro Filter per tracked signal (palm x/y, hand x/y, pinch distance, thumb x/y). Separate constants for motion (`1.0 / 0.007`) and pinch (`1.5 / 0.25`), because pinch needs responsiveness where motion needs smoothness.
-- **Gesture state machine** — hysteresis on every threshold (grab on at 0.40, off at 0.62; fist on at 1.2, off at 1.5) plus a 130 ms release grace period so a brief tracking loss does not cancel a swipe mid-flick.
+- **Gesture state machine** — hysteresis on every threshold (grab on/off defaults to 0.40/0.62 and is replaced per user by the calibration step below; fist on at 1.2, off at 1.5) plus a 130 ms release grace period so a brief tracking loss does not cancel a swipe mid-flick.
+- **Per-user pinch calibration** — on first run the page asks for three pinches, takes the median of the closed and open pinch ratios, and places `GRAB_ON` / `GRAB_OFF` / `SCALE_K` inside that measured range (stored in `localStorage`, re-runnable from the RECALIBRATE button). The ratio constants are chosen so that a typical hand (0.15–1.00) reproduces the old hardcoded 0.40 / 0.62 / 5.5 — only hands whose distribution actually differs get moved.
+- **Swipe vs. withdrawal** — a deliberate swipe holds its hand orientation while the hand moves sideways; lowering the hand rotates the wrist and tilts the whole hand down. The page measures the angular velocity of the wrist→middle-MCP axis (landmarks 0→9) and that axis's downward component, combined with the bounding-box centre's direction of travel, and only suppresses momentum when the motion reads as a withdrawal.
 - **Momentum** — an open-palm swipe injects velocity above a speed threshold only, so slow aiming movements do not spin the scene. Damped exponentially each frame.
 - **Zoom** — pinch drives a critically-damped spring on scale, not a direct assignment, which is what makes the scale changes feel physical.
 - **Multi-scale LOD** — each scale is built on entry and disposed on exit (the Solar System scene is cached because its textures are expensive). Crossing a scale boundary is triggered by the spring settling past a limit, with a 900 ms cooldown to stop it oscillating between levels.
@@ -147,28 +149,45 @@ The gesture layer still has real, reproducible, unsolved problems. **Each one is
 
 手勢層還有真實、可重現、沒解決的問題。**每一條都開成了 issue，附重現步驟與程式位置——[看 open issues](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues)。**
 
-| # | Problem | 問題 |
-|---|---------|------|
-| 1 | **Tracking stability.** Landmark jitter still leaks through the One Euro Filter. Tightening the filter adds lag; loosening it adds shake. The cutoff constants are hand-tuned, not derived. | **手勢穩定度。** 關節點抖動仍會穿過 1€ 濾波器。調緊有延遲，調鬆會抖，濾波參數是手調的。 |
-| 2 | **Fast swipes and hand withdrawal are misread.** A quick flick can be dropped between frames, and pulling the hand out of frame sometimes injects a phantom velocity burst instead of stopping. | **快揮與收手誤判。** 太快的撥動會在幀之間漏掉；收手出畫面時有時被注入假的速度。 |
-| 3 | **Pinch-to-zoom sensitivity varies per person.** Hand size, finger length and camera distance all change what "pinch distance" means. The normalization is crude. | **捏合靈敏度因人而異。** 手掌大小、手指長度、離鏡頭距離都會改變「捏合距離」的意義。 |
-| 4 | **Lighting and camera quality dominate results.** Backlight, warm indoor light or a cheap webcam degrade detection far more than any parameter tuning helps. | **光線與鏡頭品質差異極大。** 逆光、暖光、便宜鏡頭的劣化遠大於調參數能救回的幅度。 |
-| 5 | **Mobile performance and heat.** Continuous inference plus WebGL drains battery and throttles after a few minutes on phones. | **手機效能與發熱。** 持續推論加 WebGL 很耗電，跑幾分鐘會降頻。 |
-| 6 | **One-hand / two-hand switching is abrupt.** Going from a one-hand rotate to a two-hand scale (and back) can snap the view. | **單手／雙手切換不順。** 切換時畫面會跳一下。 |
-| 7 | **No haptic feedback.** Air buttons rely on a dwell timer, so there is no way to feel whether you actually pressed something. | **沒有觸覺回饋。** 隔空按鈕靠停留計時，使用者感覺不到按到沒有。 |
-| 8 | **Pointing vs. fist is a heuristic.** An extended index finger is excluded from the fist test, but half-open hands still sit in an ambiguous zone. | **指向與握拳靠啟發式判斷。** 半開的手仍落在模糊地帶。 |
+The list is split by how much evidence there actually is. Everything below was written by one author testing with one pair of hands, so "confirmed" means *observed in hands-on use*, not *measured across users* — if you hit any of these, or fail to reproduce one, that is exactly the report this project needs.
+
+下面依「證據強度」分兩區。全部只有作者本人、一雙手實測過，所以「實測確認」的意思是**親手用到**，不是**跨使用者量測過**。你若遇到、或重現不出來，都歡迎回報。
+
+### Confirmed in testing / 實測確認
+
+Reproduced in hands-on use. Each row says who hit it and where.
+
+| Issue | Problem | 問題 | Evidence / 依據 |
+|---|---------|------|-----------------|
+| [1](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/1) | **Tracking stability, worst on phones.** Landmark jitter still leaks through the One Euro Filter. Tightening the filter adds lag; loosening it adds shake. The cutoff constants are hand-tuned, not derived. | **追蹤穩定度，手機上最明顯。** 關節點抖動仍會穿過 1€ 濾波器。調緊有延遲，調鬆會抖，濾波參數是手調的。 | Author, hands-on: usable on a desktop webcam, visibly unstable on a phone camera. 作者實測：桌機鏡頭堪用，手機明顯不穩。 |
+| [2](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/2) | **Lowering the hand steals the view.** After zooming in, letting the hand drop back down was read as a downward swipe and dragged the scene away. *A first fix has landed* — see the swipe-vs-withdrawal note above — but it has only been validated against synthetic trajectories plus the author's own hand. | **收手會把畫面帶走。** 放大之後手自然往下放，被判成往下撥動，畫面就被帶走。*已有第一版修法*（見上方說明），但目前只用合成軌跡與作者本人的手驗證過。 | Author, repeatedly, desktop webcam. 作者反覆遇到（桌機鏡頭）。 |
+| [3](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/3) | **Pinch sensitivity varies per person.** Hand size, finger length and camera distance all change what "pinch distance" means. *A first fix has landed* — the three-pinch calibration above — but it has not been tested on a range of hand sizes. | **捏合靈敏度因人而異。** 手掌大小、手指長度、離鏡頭距離都會改變「捏合距離」的意義。*已有第一版修法*（上方的三次捏合校正），但還沒在不同手型上測過。 | Author, hands-on: reported the same build as "too sensitive", "unresponsive" and "too dull" at different sessions and distances. 作者實測：同一版在不同距離下分別被形容成太敏感、按不動、太鈍。 |
+| [6](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/6) | **One-hand / two-hand switching is abrupt.** Going from a one-hand rotate to a two-hand scale (and back) can snap the view. | **單手／雙手切換不順。** 切換時畫面會跳一下。 | Author, hands-on, desktop webcam. 作者實測（桌機鏡頭）。 |
+
+### Suspected — not yet reproduced / 推測，尚未重現
+
+Derived from how the pipeline works, **not** from an observed failure. They may turn out to be non-problems. Do not treat them as known bugs.
+
+以下是從管線原理推導出來的，**不是**實際遇到的失敗，也可能根本不是問題。請不要當成已知 bug。
+
+| Issue | Suspected problem | 推測的問題 | Status / 狀態 |
+|---|-------------------|-----------|---------------|
+| [4](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/4) | **Warm indoor light or a cheap webcam may dominate results.** MediaPipe's hand model is known to be sensitive to white balance and low light, so backlight or warm light was assumed to degrade detection more than any tuning helps. | **暖光或便宜鏡頭可能主導結果。** 假設逆光、暖光的劣化大於調參數能救回的幅度。 | Never reproduced. The author has not hit a warm-light tracking failure; this was written from theory. Needs a real report with lighting details before anyone builds a white-balance fix. 從未重現。作者沒遇過暖光下追蹤崩潰，這條是寫文件時推導的。要有附光線條件的實際回報，才值得動手做白平衡補償。 |
+| [5](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/5) | **Mobile battery drain and thermal throttling.** Continuous inference plus WebGL should drain battery and throttle after a few minutes. | **手機耗電與發熱降頻。** 持續推論加 WebGL 理論上會耗電、跑幾分鐘降頻。 | Not measured. No battery or thermal measurement has been taken; only the general expectation for continuous on-device inference. 未實測。沒做過電量或溫度量測。 |
+| [7](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/7) | **No haptic feedback may make air buttons feel broken.** Air buttons rely on a dwell timer, so there is nothing to feel. The dwell ring is visual only. | **沒有觸覺回饋可能讓隔空按鈕感覺按不到。** 隔空按鈕靠停留計時，只有視覺回饋。 | True as a description, unverified as a usability problem — no user has reported failing to press a button. 描述屬實，但「這會造成使用障礙」沒被驗證過，還沒有人回報按不到。 |
+| [8](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues/8) | **Pointing vs. fist may still flicker on half-open hands.** An extended index finger is already excluded from the fist test (that case *was* observed, and is guarded in code); whether the remaining half-open zone actually misfires is untested. | **指向與握拳在半開手可能仍會跳動。** 食指伸直已被排除在握拳判定外（那個情況**確實**遇過，程式裡已擋）；剩下的半開地帶是否真的會誤判，沒測過。 | Partly observed, partly theory. The index-finger case is confirmed and fixed; the half-open case is speculation. 一半實測一半推測。 |
 
 ---
 
 ## Contributing / 貢獻指南
 
-The most valuable contributions are on the eight problems above. These directions are wide open:
+The most valuable contributions are on the problems above — especially confirming or knocking down anything in the suspected list. These directions are wide open:
 
-最有價值的貢獻是上面那八個問題。這些方向都還很空：
+最有價值的貢獻是上面那些問題——尤其是把「推測」區的東西證實或推翻。這些方向都還很空：
 
 - **Filtering and prediction** — replace or complement the One Euro Filter (Kalman, adaptive cutoff, velocity prediction to hide latency).
-- **Calibration** — a short first-run routine that measures the user's hand span and normalizes pinch distance to it.
-- **Gesture state machine** — a cleaner model than nested thresholds; ideas for making fast swipes and hand withdrawal read correctly.
+- **Calibration** — a first version has landed (three pinches, median-based thresholds). What it still needs: validation across different hand sizes, and a better recovery path when a user calibrates badly.
+- **Gesture state machine** — a cleaner model than nested thresholds. Hand withdrawal now has an orientation-based test (issue 2); the other half of that issue — a fast flick being dropped between frames — is still open and has not been separately confirmed.
 - **Feedback without haptics** — audio, visual progress, or a better dwell affordance so air buttons feel pressable.
 - **Mobile** — lower inference rate when idle, resolution scaling, thermal-aware throttling.
 - **Robustness** — behaviour under backlight and low light, and with low-quality webcams.
