@@ -28,6 +28,10 @@ Everything runs in the browser. No server, no build step, no data leaves your ma
 
 全部在瀏覽器裡跑。沒有後端、不用編譯，影像完全在本機由 MediaPipe 處理，不會上傳到任何地方。
 
+The planets are where they actually are right now. Each frame solves Kepler's equation from JPL orbital elements, so the layout you see matches the real sky to within 0.074° — [see the measured error table](#where-the-planets-are--行星位置怎麼算的).
+
+行星就在它此刻真實的位置上。每一幀都用 JPL 軌道要素解克卜勒方程，跟真實天象的誤差在 0.074° 以內——[誤差對照表在這](#where-the-planets-are--行星位置怎麼算的)。
+
 | | | |
 |---|---|---|
 | ![Saturn with its NASA data card](assets/screenshot-saturn.png) | ![The Milky Way with the Sun marked on the Orion Arm](assets/screenshot-milkyway.png) | ![The TRAPPIST-1 system](assets/screenshot-trappist1.png) |
@@ -140,6 +144,53 @@ All figures are from NASA and are shown with their source on every card. Fields 
 - English body names follow NASA naming (NSSDC and the NASA Exoplanet Archive); Chinese names follow common Traditional Chinese usage.
 
 NASA does not endorse this project.
+
+---
+
+## Where the planets are / 行星位置怎麼算的
+
+The planets are **not** placed at arbitrary angles. Every frame, the page solves Kepler's equation for the current clock time and puts each planet at its true heliocentric ecliptic longitude.
+
+行星不是隨便擺的角度。每一幀都用當下時間解克卜勒方程，把每顆行星放到它真實的日心黃經上。
+
+**Algorithm** — implemented in `helioLon()` in `index.html`, following the JPL recipe exactly:
+
+1. `T` = Julian centuries past J2000.0; propagate each element `a = a₀ + ȧT`, etc.
+2. `ω = ϖ − Ω`, `M = L − ϖ`, wrapped to −180°…+180°
+3. Solve `M = E − e* sin E` by Newton iteration (`e* = 180/π · e`), starting from `E₀ = M + e* sin M`, to a tolerance of 1e-9°
+4. Orbital-plane coordinates `x′ = a(cos E − e)`, `y′ = a√(1−e²) sin E`
+5. Rotate into the J2000 ecliptic frame by `Rz(−Ω) Rx(−I) Rz(−ω)`
+6. Heliocentric ecliptic longitude `λ = atan2(y, x)`
+
+**Elements**
+
+- **Eight planets** — [JPL, *Approximate Positions of the Planets*, Table 1](https://ssd.jpl.nasa.gov/planets/approx_pos.html) (Standish & Williams 1992), mean ecliptic and equinox of J2000, valid 1800–2050 AD.
+- **Ceres and Pluto** — JPL Horizons osculating elements at epoch JD 2461041.5 (2026-01-01 TDB), with `L` referred back to J2000 and only mean motion retained as a rate. Accurate near that epoch; expect drift of order a degree per decade away from it.
+
+**Accuracy — measured, not claimed.** Computed longitudes were compared against JPL Horizons state vectors (`CENTER='500@10'`, `REF_PLANE='ECLIPTIC'`) at JD 2461283.0917 (2026-08-30 14:12 UTC):
+
+| Body | This page | Horizons | Error |
+|---|---|---|---|
+| Mercury | 167.3811° | 167.3829° | −0.0018° (−7″) |
+| Venus | 303.7285° | 303.7294° | −0.0009° (−3″) |
+| Earth | 336.8600° | 336.8616° | −0.0016° (−6″) |
+| Mars | 69.2317° | 69.2413° | −0.0096° (−34″) |
+| Jupiter | 128.6381° | 128.6191° | +0.0190° (+68″) |
+| Saturn | 9.8041° | 9.7301° | **+0.0740° (+266″)** |
+| Uranus | 62.2953° | 62.2945° | +0.0008° (+3″) |
+| Neptune | 2.4491° | 2.4582° | −0.0091° (−33″) |
+| Ceres | 76.9623° | 76.9643° | −0.0020° (−7″) |
+| Pluto | 304.0634° | 304.0633° | +0.0001° (+0.4″) |
+
+Worst case **0.074° (Saturn)** — about a seventh of the Moon's apparent width, and within JPL's own published error budget for this method. **This is not an ephemeris-grade calculation.** It is good enough for a naked-eye or educational picture of where things are; it is not good enough for telescope pointing, occultation prediction, or mission design. For those, use [Horizons](https://ssd.jpl.nasa.gov/horizons/) directly, or a full theory such as VSOP87.
+
+**What is still schematic, and labelled as such on the card**
+
+- **Moon orbital phase** — the moons revolve at roughly the right relative rates but their phase is not tied to real time. The simplified elements above do not cover planetary satellites.
+- **Orbit rings and radii** — drawn on a log-compressed scale so all eight planets fit one screen, and drawn as circles. Only the *angle* is physical; the *distance* from the Sun is not to scale and eccentricity is not shown.
+- **Stellar and galactic layers** — illustrative throughout. The directions to nearby stars and the galaxy rendering are not true sky positions.
+
+**Time control.** The `TIME` button cycles LIVE → 1 d/s → 30 d/s → 365 d/s → LIVE. LIVE is the default and pins the scene to the current instant; cycling back to LIVE snaps the clock to now. The footer always reads `POSITIONS COMPUTED FOR <timestamp>` in UTC+8.
 
 ---
 

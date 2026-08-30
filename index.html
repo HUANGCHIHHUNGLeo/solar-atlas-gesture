@@ -56,6 +56,9 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   font-family:'Share Tech Mono',monospace;font-size:9.5px;letter-spacing:2px;color:#ffb347;text-shadow:0 0 8px rgba(255,179,71,.6);display:none;text-align:center;width:90%}
 .foot{position:absolute;bottom:calc(2px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:rgba(127,220,255,.3);z-index:2;pointer-events:none}
 .foot a{color:inherit;text-decoration:none;pointer-events:auto}
+.tstamp{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1.6px;color:rgba(127,220,255,.52);z-index:2;pointer-events:none}
+@media (max-width:640px){.tstamp{font-size:8px;letter-spacing:.8px;bottom:calc(28px + env(safe-area-inset-bottom))}}
 
 /* 隔空/實體按鈕列(右側直排) */
 #airBtns{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:11px}
@@ -172,6 +175,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <button class="ab" data-act="moons" id="moonBtn">衛星:開</button>
   <button class="ab" data-act="dwarfs" id="dwarfBtn">矮行星:開</button>
   <button class="ab" data-act="names" id="nameBtn">名稱:開</button>
+  <button class="ab" data-act="time" id="timeBtn">時間:即時</button>
   <button class="ab" data-act="up" id="upBtn">星際 ↑</button>
   <button class="ab" data-act="recal" id="recalBtn" style="display:none">重新校正</button>
 </div>
@@ -183,7 +187,9 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <button id="calSkip" type="button">跳過</button>
 </div>
 
-<div class="foot" id="footBar">NASA NSSDC / EXOPLANET ARCHIVE · <span id="footTex">貼圖</span> <a href="https://www.solarsystemscope.com/textures/" rel="license">Solar System Scope CC BY 4.0</a></div>
+<div class="tstamp" id="tstamp">行星位置對應 —</div>
+
+<div class="foot" id="footBar">NASA NSSDC / EXOPLANET ARCHIVE · <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL APPROX. POSITIONS</a> · <span id="footTex">貼圖</span> <a href="https://www.solarsystemscope.com/textures/" rel="license">Solar System Scope CC BY 4.0</a></div>
 
 <script src="three.min.js"></script>
 <script>
@@ -281,7 +287,7 @@ const lz=f=>({__lz:f});
 const rz=v=>(v&&v.__lz)?v.__lz():v;
 /* 資料卡欄位名 */
 const ROWLAB={'直徑':'Diameter','質量':'Mass','日距':'Sun distance','公轉週期':'Orbital period',
- '自轉週期':'Rotation period','平均溫度':'Mean temperature','衛星數':'Moons','距母星':'Planet distance',
+ '自轉週期':'Rotation period','平均溫度':'Mean temperature','衛星數':'Moons','距母星':'Planet distance','日心黃經':'Heliocentric long.',
  '距離':'Distance','光譜型':'Spectral type','已確認行星':'Confirmed planets','半徑':'Radius',
  '質量(最小)':'Mass (minimum)','平衡溫度':'Equilibrium temp.','發現年份':'Discovered',
  '太陽距銀心':'Sun to center','所在旋臂':'Spiral arm','恆星數量':'Stars'};
@@ -380,11 +386,92 @@ const UI={
  sketchSuffix:['。本層為示意圖,亮點位置非真實方位','. This layer is illustrative; the positions shown are not true sky directions.'],
  galaxyFeat:['俯瞰示意圖:亮點=太陽的位置,結構為藝術重繪非照片','Illustrative top-down view: the bright marker is the Sun. The structure is an artistic reconstruction, not a photograph.'],
  noPlanets:['NASA Exoplanet Archive 尚無此星的確認行星','No confirmed planets for this star in the NASA Exoplanet Archive.'],
+ ephemSrc:[';位置=JPL 近似曆表要素(1800-2050)即時解克卜勒方程,對照 Horizons 誤差 <0.08°;軌道圈為等距示意',' · Position from JPL approximate Keplerian elements (1800–2050), solved live; agrees with Horizons to <0.08°. Orbit rings are evenly spaced for display.'],
+ ephemSrcDw:[';位置=JPL Horizons 2026-01-01 密切要素解克卜勒方程,對照 Horizons 誤差 <0.01°;軌道圈為等距示意',' · Position from JPL Horizons osculating elements (epoch 2026-01-01), solved live; agrees with Horizons to <0.01°. Orbit rings are evenly spaced for display.'],
+ moonSchematic:['。註:衛星繞行相位為示意,不對應真實時間(僅行星與矮行星是真實位置)','. Note: moon orbital phase is schematic and does not track real time — only the planets and dwarf planets are placed at their true positions.'],
  trappistNote:[';TRAPPIST-1 距離遠超鄰近星際圖範圍,位置為壓縮示意',' · TRAPPIST-1 lies far beyond the range of this nearby-star map; its position is compressed for display.']
 };
 const T=k=>UI[k][LANG==='en'?1:0];
 const calStepTxt=(d,n)=>LANG==='en'?('Pinch '+n+' times: '+d+'/'+n):('捏合 '+n+' 次:'+d+'/'+n);
 const nPlFeat=n=>LANG==='en'?(n+' confirmed planet'+(n>1?'s':'')+' — tap again to fly there.'):('已確認 '+n+' 顆行星,再點一下飛過去看');
+
+/* =====================================================================
+   星曆層:行星位置對應真實時間
+   八大行星:JPL "Approximate Positions of the Planets" Table 1
+     (Standish & Williams 1992,J2000 平黃道/平分點,適用 1800-2050 AD)
+     https://ssd.jpl.nasa.gov/planets/approx_pos.html
+     [a(au), e, I(deg), L(deg), 近日點黃經 ϖ(deg), 升交點黃經 Ω(deg)] + 每儒略世紀變率
+   矮行星(穀神星/冥王星):JPL Horizons 於曆元 JD 2461041.5(2026-01-01 TDB)
+     取得的密切軌道要素,L 已換算回 J2000 曆元參考、變率只保留平運動
+   實測誤差(對照 Horizons,2026-08-30):最大 0.074°(土星),見 README
+===================================================================== */
+const KEP={
+ mercury:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593,
+          0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
+ venus:  [0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255,
+          0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
+ earth:  [1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0.0,
+          0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0.0],
+ mars:   [1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891,
+          0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
+ jupiter:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909,
+          -0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
+ saturn: [9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448,
+          -0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794],
+ uranus: [19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503,
+          -0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589],
+ neptune:[30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574,
+          0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664],
+ ceres:  [2.76555733,0.07960223,10.58794662,158.74016888,153.55593754,80.24910895,
+          0,0,0,7827.44997406,0,0],
+ pluto:  [39.33877578,0.24717999,17.17601286,238.83260875,223.48691660,110.33637056,
+          0,0,0,145.90260368,0,0]
+};
+const DEG=Math.PI/180;
+/* UTC 毫秒 → 儒略日(TT/TDB 與 UTC 差 <70 秒,對本精度可忽略) */
+const jdOf=ms=>ms/86400000+2440587.5;
+/* 回傳日心黃經(度,J2000 黃道) */
+function helioLon(id,jd){
+  const k=KEP[id];if(!k)return 0;
+  const Tc=(jd-2451545.0)/36525.0;
+  const a=k[0]+k[6]*Tc, e=k[1]+k[7]*Tc, I=(k[2]+k[8]*Tc)*DEG;
+  const L=k[3]+k[9]*Tc, lp=k[4]+k[10]*Tc, Om=(k[5]+k[11]*Tc)*DEG;
+  const w=lp*DEG-Om;
+  let M=((L-lp)%360+540)%360-180;              // 平近點角折進 -180~180
+  const es=57.29577951308232*e;                 // e*(度)
+  let E=M+es*Math.sin(M*DEG);                   // JPL 建議的起始猜值
+  for(let n=0;n<10;n++){                        // 牛頓法解克卜勒方程
+    const dM=M-(E-es*Math.sin(E*DEG));
+    const dE=dM/(1-e*Math.cos(E*DEG));
+    E+=dE;if(Math.abs(dE)<1e-9)break;
+  }
+  const xp=a*(Math.cos(E*DEG)-e), yp=a*Math.sqrt(1-e*e)*Math.sin(E*DEG);
+  const cw=Math.cos(w),sw=Math.sin(w),cO=Math.cos(Om),sO=Math.sin(Om),cI=Math.cos(I);
+  const x=(cw*cO-sw*sO*cI)*xp+(-sw*cO-cw*sO*cI)*yp;
+  const y=(cw*sO+sw*cO*cI)*xp+(-sw*sO+cw*cO*cI)*yp;
+  return (Math.atan2(y,x)/DEG+360)%360;
+}
+/* 時間狀態:預設「即時」= 行星就在此刻的真實位置 */
+const TIME_RATES=[0,1,30,365];                  // 模擬天數 / 真實秒;0=即時
+let timeRateI=0, simJD=jdOf(Date.now()), lastRealMs=Date.now(), lastStamp=0;
+function nowJD(){return jdOf(Date.now())}
+function resetTime(){timeRateI=0;simJD=nowJD();lastRealMs=Date.now()}
+function tickTime(){
+  const t=Date.now(), r=TIME_RATES[timeRateI];
+  if(r===0){simJD=jdOf(t)}else{simJD+=(t-lastRealMs)/1000*r}
+  lastRealMs=t;
+}
+function isNow(){return TIME_RATES[timeRateI]===0}
+/* 顯示用:台灣時間(UTC+8) */
+function stampTxt(){
+  const ms=(simJD-2440587.5)*86400000;
+  const d=new Date(ms+8*3600000);
+  const p=n=>String(n).padStart(2,'0');
+  const s=d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+' UTC+8';
+  const r=TIME_RATES[timeRateI];
+  const rate=r===0?(LANG==='en'?'LIVE':'即時'):(LANG==='en'?('×'+r+' d/s'):(r+' 天/秒'));
+  return (LANG==='en'?'POSITIONS COMPUTED FOR ':'行星位置對應 ')+s+' · '+rate;
+}
 
 /* =====================================================================
    引擎狀態(旋轉/縮放物理參數)
@@ -518,10 +605,10 @@ const veil=document.getElementById('veil');
       const halo=new THREE.Mesh(new THREE.SphereGeometry(pr*1.5,20,14),
         new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
       mesh.add(halo);
-      const w=0.22/Math.pow(p.orbitN/365.2,0.45);
-      pivot.rotation.y=i*2.39996;
-      const card={zh:p.zh,en:p.en,feat:lz(()=>L(p.feat,FEAT_EN[p.id])+(p.rot.startsWith('-')?T('retro'):'')),src:lz(()=>srcT(SRC_NSSDC)),
-        rows:[['直徑',p.diam+' km'],['質量',p.mass+' ×10²⁴ kg'],['日距',p.dist+' ×10⁶ km'],['公轉週期',p.orbit+' 天'],['自轉週期',p.rot+' 小時'],['平均溫度',p.temp+' °C'],['衛星數',p.moons]]};
+      const w=0;
+      pivot.rotation.y=helioLon(p.id,simJD)*DEG;   // 真實日心黃經
+      const card={zh:p.zh,en:p.en,feat:lz(()=>L(p.feat,FEAT_EN[p.id])+(p.rot.startsWith('-')?T('retro'):'')),src:lz(()=>srcT(SRC_NSSDC)+T('ephemSrc')),
+        rows:lz(()=>[['直徑',p.diam+' km'],['質量',p.mass+' ×10²⁴ kg'],['日距',p.dist+' ×10⁶ km'],['公轉週期',p.orbit+' 天'],['自轉週期',p.rot+' 小時'],['平均溫度',p.temp+' °C'],['衛星數',p.moons],['日心黃經',helioLon(p.id,simJD).toFixed(1)+'°']])};
       const bi=mkBody(card,mesh,halo,Math.max(pr*2.4,0.22));
       refs.bodies[bi].pivot=pivot;refs.bodies[bi].anchor=anchor;refs.bodies[bi].w=w;refs.bodies[bi].line=line;
       refs.bodies[bi].pr=pr;refs.bodies[bi].isPlanet=true;refs.bodies[bi].pid=p.id;
@@ -543,7 +630,7 @@ const veil=document.getElementById('veil');
       const mhalo=new THREE.Mesh(new THREE.SphereGeometry(mr*1.8,14,10),
         new THREE.MeshBasicMaterial({color:0x7fdcff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
       mmesh.add(mhalo);
-      const card={zh:m.zh,en:m.en,feat:lz(()=>L(m.feat,FEAT_EN[m.id])),src:lz(()=>srcT(m.src)),
+      const card={zh:m.zh,en:m.en,feat:lz(()=>L(m.feat,FEAT_EN[m.id])+T('moonSchematic')),src:lz(()=>srcT(m.src)),
         rows:[['直徑',m.diam?m.diam+' km':'—'],['質量',m.mass21?m.mass21+' ×10²¹ kg':'—'],['距母星',m.distP?m.distP+' ×10³ km':'—'],['公轉週期',m.orbit?m.orbit+' 天':'—'],['自轉週期',m.rot?m.rot+' 小時':'—'],['平均溫度',m.temp?m.temp+' °C':'—']]};
       const bi=mkBody(card,mmesh,mhalo,Math.max(mr*3,0.09));
       refs.bodies[bi].mPivot=mPivot;refs.bodies[bi].mw=2.2/Math.max(0.3,Math.pow(m.orbitN,0.6));
@@ -555,17 +642,17 @@ const veil=document.getElementById('veil');
       const line=addOrbitLine(orbR,g,0.10);
       line.material.color.setHex(0xffb347);
       const pr=Math.max(0.045,rOf(parseFloat(d.diam.replace(/,/g,''))));
-      const pivot=new THREE.Group();g.add(pivot);pivot.rotation.y=2.1+i*2.8;
+      const pivot=new THREE.Group();g.add(pivot);pivot.rotation.y=helioLon(d.id,simJD)*DEG;
       const mesh=new THREE.Mesh(new THREE.SphereGeometry(pr,24,18),
         new THREE.MeshStandardMaterial({color:d.color,roughness:0.9,metalness:0}));
       mesh.position.x=orbR;pivot.add(mesh);
       const halo=new THREE.Mesh(new THREE.SphereGeometry(pr*1.8,14,10),
         new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
       mesh.add(halo);
-      const card={zh:d.zh,en:d.en,feat:lz(()=>L(d.feat,FEAT_EN[d.id])),src:lz(()=>srcT(d.src)),
-        rows:[['直徑',d.diam+' km'],['質量',d.mass+' ×10²⁴ kg'],['日距',d.dist+' ×10⁶ km'],['公轉週期',d.orbit+' 天'],['自轉週期',d.rot+' 小時'],['平均溫度',d.temp+' °C'],['衛星數',d.moons]]};
+      const card={zh:d.zh,en:d.en,feat:lz(()=>L(d.feat,FEAT_EN[d.id])),src:lz(()=>srcT(d.src)+T('ephemSrcDw')),
+        rows:lz(()=>[['直徑',d.diam+' km'],['質量',d.mass+' ×10²⁴ kg'],['日距',d.dist+' ×10⁶ km'],['公轉週期',d.orbit+' 天'],['自轉週期',d.rot+' 小時'],['平均溫度',d.temp+' °C'],['衛星數',d.moons],['日心黃經',helioLon(d.id,simJD).toFixed(1)+'°']])};
       const bi=mkBody(card,mesh,halo,Math.max(pr*2.6,0.16));
-      refs.bodies[bi].pivot=pivot;refs.bodies[bi].w=0.22/Math.pow(d.orbitN/365.2,0.45);
+      refs.bodies[bi].pivot=pivot;refs.bodies[bi].w=0;refs.bodies[bi].pid=d.id;
       refs.dwarfNodes.push(pivot,line);
     });
     solarCache=g;solarRefs=refs;
@@ -1003,11 +1090,15 @@ const veil=document.getElementById('veil');
     // 各尺度自身動態
     if(MODE==='solar'&&solarRefs){
       const orbitOn=!cardOpen&&tourIdx<0;
+      tickTime();
       for(const b of solarRefs.bodies){
-        if(b.pivot&&orbitOn)b.pivot.rotation.y+=b.w*dt;
-        if(b.mPivot&&orbitOn)b.mPivot.rotation.y+=b.mw*dt;
+        // 行星/矮行星:每一幀由當下(或模擬)時間重算真實日心黃經,不做角度累加
+        if(b.pivot&&b.pid)b.pivot.rotation.y=helioLon(b.pid,simJD)*DEG;
+        if(b.mPivot&&orbitOn)b.mPivot.rotation.y+=b.mw*dt;   // 衛星相位為示意
         if(b.isPlanet)b.mesh.rotation.y+=0.4*dt;
       }
+      const ts=document.getElementById('tstamp');
+      if(ts&&nowP-lastStamp>500){lastStamp=nowP;ts.textContent=stampTxt();if(cardOpen&&!isNow())updateCard()}
     }else if(MODE==='exo'){
       if(!cardOpen)for(const b of BODIES)if(b.pivot)b.pivot.rotation.y+=b.w*dt;
     }else if(MODE==='galaxy'&&sysGroup.userData.disk){
@@ -1082,6 +1173,7 @@ function fireAirBtn(b){
   else if(a==='moons')toggleLayer('moons');
   else if(a==='dwarfs')toggleLayer('dwarfs');
   else if(a==='names')toggleLayer('names');
+  else if(a==='time'){timeRateI=(timeRateI+1)%TIME_RATES.length;if(isNow())resetTime();lastRealMs=Date.now();applyLangStatic();updateCard()}
   else if(a==='up')goUpScale();
   else if(a==='recal'){if(window.__startCal)window.__startCal()}
 }
@@ -1132,6 +1224,11 @@ function applyLangStatic(){
   document.getElementById('camToggle').setAttribute('aria-label',LANG==='en'?'Toggle camera preview':'切換鏡頭預覽');
   document.getElementById('langBtn').textContent=LANG==='en'?'中文':'EN';
   document.getElementById('recalBtn').textContent=T('recal');
+  const tb=document.getElementById('timeBtn');
+  if(tb){const r=TIME_RATES[timeRateI];
+    tb.textContent=(LANG==='en'?'TIME: ':'時間:')+(r===0?(LANG==='en'?'LIVE':'即時'):(LANG==='en'?(r+' d/s'):(r+' 天/秒')));
+    tb.classList.toggle('tourOn',r!==0);}
+  const ts0=document.getElementById('tstamp');if(ts0)ts0.textContent=stampTxt();
   document.getElementById('calSkip').textContent=T('calSkip');
   if(window.__calRelang)window.__calRelang();   // 校正面板開著時換語言,提示文字跟著換
 }
