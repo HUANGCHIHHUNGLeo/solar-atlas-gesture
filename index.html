@@ -89,6 +89,15 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   .gstate{display:none !important}
   #scaleTag{top:auto;bottom:calc(178px + env(safe-area-inset-bottom));right:8px}
 }
+/* 天體名稱標籤(螢幕投影,跟著天體走) */
+#nameLayer{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#nameLayer .nlab{position:absolute;left:0;top:0;white-space:nowrap;
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1.4px;
+  color:rgba(127,220,255,.9);text-shadow:0 0 7px rgba(0,217,255,.75),0 0 2px rgba(0,0,0,.9);
+  transform:translate(-50%,-100%);will-change:transform,opacity;opacity:0;display:none;transition:opacity .2s linear}
+#nameLayer .nlab.on{display:block}
+#nameLayer .nlab.sel{color:#fff;text-shadow:0 0 10px rgba(0,217,255,1)}
+@media (max-width:640px){#nameLayer .nlab{font-size:9px;letter-spacing:1px}}
 #ghud{position:fixed;left:8px;top:calc(64px + env(safe-area-inset-top));z-index:9;white-space:pre;
   font-family:'Share Tech Mono',monospace;font-size:9px;line-height:1.6;color:#8f8;
   background:rgba(0,0,0,.55);border:1px solid rgba(0,255,120,.3);padding:6px 8px;border-radius:2px;pointer-events:none}
@@ -102,6 +111,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 </div>
 
 <div class="core"><canvas id="glCanvas"></canvas></div>
+<div id="nameLayer"></div>
 <div id="veil"></div>
 <div id="scaleTag">SOLAR SYSTEM</div>
 <button id="langBtn" type="button">EN</button>
@@ -137,6 +147,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <button class="ab" data-act="tour" id="tourBtn">自動導覽</button>
   <button class="ab" data-act="moons" id="moonBtn">衛星:開</button>
   <button class="ab" data-act="dwarfs" id="dwarfBtn">矮行星:開</button>
+  <button class="ab" data-act="names" id="nameBtn">名稱:開</button>
   <button class="ab" data-act="up" id="upBtn">星際 ↑</button>
 </div>
 
@@ -307,6 +318,7 @@ const UI={
  reset:['還原','RESET'],tour:['自動導覽','AUTO TOUR'],
  moonsOn:['衛星:開','MOONS: ON'],moonsOff:['衛星:關','MOONS: OFF'],
  dwarfsOn:['矮行星:開','DWARFS: ON'],dwarfsOff:['矮行星:關','DWARFS: OFF'],
+ namesOn:['名稱:開','NAMES: ON'],namesOff:['名稱:關','NAMES: OFF'],
  upStellar:['星際 ↑','INTERSTELLAR ↑'],upGalaxy:['銀河 ↑','GALAXY ↑'],upGroup:['星系群 ↑','LOCAL GROUP ↑'],
  tex:['貼圖','Textures'],
  tagSolar:['SOLAR SYSTEM','SOLAR SYSTEM'],
@@ -346,6 +358,7 @@ let modeCool=0;             // 尺度切換冷卻(避免抖動來回切)
 let exoStar=null;           // 目前渲染中的系外星系
 let focusBi=-1;             // solar 模式焦點天體(-1=太陽)
 let showMoons=true,showDwarfs=true;
+let showNames=(function(){try{return localStorage.getItem('solarAtlasNames')!=='0'}catch(e){return true}})();
 let raycaster=null,camera3=null,renderer3=null,scene3=null;
 let rig=null;               // 旋轉+縮放載體
 let sysGroup=null;          // 目前尺度的內容(位移=焦點對中)
@@ -523,7 +536,6 @@ const veil=document.getElementById('veil');
     const bodies=[];
     // 太陽在中心
     const sunG=glowSprite(0xffd66b,0.9);g.add(sunG);
-    const sunL=labelSprite(T('sunLabel'),'#ffd66b');sunL.position.y=0.55;g.add(sunL);
     const sunHit=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,6),new THREE.MeshBasicMaterial({visible:false}));
     g.add(sunHit);sunHit.userData.bi=0;
     bodies.push({card:{zh:'太陽',en:'SUN',feat:T('sunFeat'),src:srcT(SRC_STAR),rows:[['距離','0 光年'],['光譜型','G2V'],['已確認行星',T('sunPlanets')]]},mesh:sunHit,star:{id:'sun'}});
@@ -534,7 +546,6 @@ const veil=document.getElementById('veil');
       const th=i*2.39996+0.7,ph=0.35*Math.sin(i*1.7);
       const pos=new THREE.Vector3(R*Math.cos(th)*Math.cos(ph),R*Math.sin(ph),R*Math.sin(th)*Math.cos(ph));
       const sp=glowSprite(s.color,s.id==='sirius'?0.55:0.42);sp.position.copy(pos);g.add(sp);
-      const lb=labelSprite(L(s.zh,s.en),'#9fe9ff');lb.position.copy(pos).y+=0.38;g.add(lb);
       const hit=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,6),new THREE.MeshBasicMaterial({visible:false}));
       hit.position.copy(pos);g.add(hit);
       const bi=bodies.length;hit.userData.bi=bi;
@@ -637,7 +648,6 @@ const veil=document.getElementById('veil');
       const th=i*2.1+0.5;
       const posV=new THREE.Vector3(R*Math.cos(th),0.22*Math.sin(i*2.3),R*Math.sin(th));
       const sp=glowSprite(s.color,s.id==='m31'?0.85:s.id==='mw'?0.7:0.45);sp.position.copy(posV);g.add(sp);
-      const lb=labelSprite(L(s.zh,s.en),'#9fe9ff');lb.position.copy(posV).y+=0.42;g.add(lb);
       const hit=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,6),new THREE.MeshBasicMaterial({visible:false}));
       hit.position.copy(posV);g.add(hit);
       const bi=bodies.length;hit.userData.bi=bi;
@@ -678,6 +688,7 @@ const veil=document.getElementById('veil');
       BODIES=(mode==='solar')?solarRefs.bodies:sysGroup.userData.bodies;
       pickables=BODIES.map(b=>b.hit||b.mesh);
       applyLayerVisibility();
+      buildNameLabels();
       sphereScale=1;scaleVel=0;rig.scale.set(1,1,1);
       spinX=(mode==='galaxy'||mode==='group')?0.9:BASE_TILT;spinY=0;velX=0;velY=(mode==='solar')?BASE_VY:0.02;
       scaleTag.textContent=MODE_TAG()[mode]+(star?(' · '+star.en):'');
@@ -699,6 +710,67 @@ const veil=document.getElementById('veil');
     solarRefs.dwarfNodes.forEach(n=>{n.visible=showDwarfs});
   }
   window.__applyLayers=applyLayerVisibility;
+
+  /* ---------- 天體名稱標籤(DOM 投影覆蓋層,各尺度共用) ----------
+     做法:每幀把天體世界座標投影到螢幕,標籤貼在天體正上方(位移=天體半徑,同樣走投影所以縮放跟著變)。
+     太小/太遠/被圖層關掉/出界=隱藏;會互相重疊的以「離鏡頭近者優先」貪婪剔除,避免糊成一團。 */
+  const nameLayer=document.getElementById('nameLayer');
+  const _nv=new THREE.Vector3(),_nv2=new THREE.Vector3(),_nup=new THREE.Vector3(0,1,0);
+  let nameItems=[];
+  const estW=(t,fs)=>{let w=0;for(const ch of t)w+=(ch.charCodeAt(0)>0x2e80?fs:fs*0.6)+1.4;return w};
+  function buildNameLabels(){
+    nameLayer.textContent='';nameItems=[];
+    if(!BODIES||!BODIES.length)return;
+    const fs=innerWidth<=640?9:10;
+    BODIES.forEach((b,i)=>{
+      const obj=b.hit||b.mesh;if(!obj)return;
+      const txt=LANG==='en'?(b.card.en||b.card.zh):(b.card.zh||b.card.en);
+      if(!txt)return;
+      const el=document.createElement('div');el.className='nlab';el.textContent=txt;
+      nameLayer.appendChild(el);
+      const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+      nameItems.push({el:el,obj:obj,bi:i,r:Math.min(gr*0.75,0.55),w:estW(txt,fs),h:fs+4,shown:false});
+    });
+  }
+  window.__buildNameLabels=buildNameLabels;
+  function updateNameLabels(){
+    if(!nameItems.length)return;
+    const W=canvas.clientWidth,H=canvas.clientHeight;
+    if(!showNames){for(const it of nameItems)if(it.shown){it.el.classList.remove('on');it.el.style.opacity='0';it.shown=false}return}
+    const cand=[];
+    for(const it of nameItems){
+      let vis=true,p=it.obj;
+      while(p){if(p.visible===false){vis=false;break}p=p.parent}
+      if(!vis){cand.push({it:it,hide:true});continue}
+      it.obj.getWorldPosition(_nv);
+      _nv2.copy(_nv).addScaledVector(_nup,it.r*(rig.scale.x||1));
+      const depth=camera3.position.distanceTo(_nv);
+      _nv.project(camera3);_nv2.project(camera3);
+      if(_nv.z>1||_nv.z<-1){cand.push({it:it,hide:true});continue}
+      const sx=(_nv.x*0.5+0.5)*W,sy=(-_nv.y*0.5+0.5)*H;
+      const sy2=(-_nv2.y*0.5+0.5)*H;
+      const px=Math.max(6,Math.abs(sy-sy2));           // 天體在螢幕上的半徑(px)
+      if(sx<-60||sx>W+60||sy<-40||sy>H+40){cand.push({it:it,hide:true});continue}
+      if(px<3.2){cand.push({it:it,hide:true});continue} // 太小=不標,免得畫面變雜訊
+      const op=Math.max(0,Math.min(1,(px-3.2)/5))*0.92;
+      cand.push({it:it,x:sx,y:sy2-3,op:op,depth:depth,pri:(it.bi===selIdx||it.bi===hoverIdx)});
+    }
+    cand.sort((a,b)=>(b.pri?1:0)-(a.pri?1:0)||a.depth-b.depth);
+    const boxes=[];
+    for(const c of cand){
+      const it=c.it;
+      if(c.hide){if(it.shown){it.el.classList.remove('on');it.el.style.opacity='0';it.shown=false}continue}
+      const x0=c.x-it.w/2,y0=c.y-it.h,x1=c.x+it.w/2,y1=c.y;
+      let clash=false;
+      if(!c.pri)for(const b of boxes){if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1]){clash=true;break}}
+      if(clash){if(it.shown){it.el.classList.remove('on');it.el.style.opacity='0';it.shown=false}continue}
+      boxes.push([x0,y0,x1,y1]);
+      if(!it.shown){it.el.classList.add('on');it.shown=true}
+      it.el.style.transform='translate(-50%,-100%) translate('+c.x.toFixed(1)+'px,'+c.y.toFixed(1)+'px)';
+      it.el.style.opacity=c.op.toFixed(2);
+      it.el.classList.toggle('sel',!!c.pri);
+    }
+  }
 
   /* ---------- 指選/焦點 ---------- */
   window.pickBody=function(cx,cy){
@@ -738,6 +810,8 @@ const veil=document.getElementById('veil');
   };
   window.toggleLayer=function(which){
     if(which==='moons'){showMoons=!showMoons;document.getElementById('moonBtn').textContent=T(showMoons?'moonsOn':'moonsOff');document.getElementById('moonBtn').classList.toggle('layerOff',!showMoons)}
+    else if(which==='names'){showNames=!showNames;try{localStorage.setItem('solarAtlasNames',showNames?'1':'0')}catch(e){}
+      const nb=document.getElementById('nameBtn');nb.textContent=T(showNames?'namesOn':'namesOff');nb.classList.toggle('layerOff',!showNames);return}
     else{showDwarfs=!showDwarfs;document.getElementById('dwarfBtn').textContent=T(showDwarfs?'dwarfsOn':'dwarfsOff');document.getElementById('dwarfBtn').classList.toggle('layerOff',!showDwarfs)}
     applyLayerVisibility();
   };
@@ -890,6 +964,7 @@ const veil=document.getElementById('veil');
         else if(MODE==='group')setMode('galaxy');
       }
     }
+    updateNameLabels();
     renderer3.render(scene3,camera3);
   });
 })();
@@ -914,6 +989,7 @@ function fireAirBtn(b){
   else if(a==='tour'){if(tourIdx>=0)stopTour();else startTour()}
   else if(a==='moons')toggleLayer('moons');
   else if(a==='dwarfs')toggleLayer('dwarfs');
+  else if(a==='names')toggleLayer('names');
   else if(a==='up')goUpScale();
 }
 document.querySelectorAll('.ab').forEach(b=>b.addEventListener('click',()=>fireAirBtn(b)));
@@ -946,6 +1022,7 @@ function applyLangStatic(){
   document.getElementById('tourBtn').textContent=T('tour');
   document.getElementById('moonBtn').textContent=T(showMoons?'moonsOn':'moonsOff');
   document.getElementById('dwarfBtn').textContent=T(showDwarfs?'dwarfsOn':'dwarfsOff');
+  const nb=document.getElementById('nameBtn');nb.textContent=T(showNames?'namesOn':'namesOff');nb.classList.toggle('layerOff',!showNames);
   document.getElementById('camToggle').setAttribute('aria-label',LANG==='en'?'Toggle camera preview':'切換鏡頭預覽');
   document.getElementById('langBtn').textContent=LANG==='en'?'中文':'EN';
 }
@@ -1039,6 +1116,14 @@ function runLoop(landmarker){
   const POINT_EXT=1.6,POINT_CURL=1.15,DWELL_MS=420;
   const FIST_ON=1.2,FIST_OFF=1.5;
   const EDGE_FADE=0.15,EXIT_SPEED=1.2;
+  /* 收手保護(Leo 8/30):捏合放開後手會自然往下放,那個下移不該被當成撥動
+     RELEASE_COOL_MS 冷卻期內不注入新動量;BOTTOM_* 對畫面下緣加強衰減;
+     DOWN_* 判定「往下收手」直接不注入;INTENT_* 讓使用者主動重新撥動時立刻解除冷卻(不變鈍) */
+  const RELEASE_COOL_MS=750;
+  const BOTTOM_FADE=0.62,BOTTOM_DEAD=0.78;
+  const DOWN_ZONE=0.48,DOWN_RATIO=1.2;
+  const INTENT_SPEED=1.1,INTENT_FRAMES=3;
+  let releaseCoolUntil=0,intentFrames=0;
   let lastVT=-1,prevNow=null;
   let pinchS=null,prevPinchS=null;
   let grabbing=false,palmTracking=false,fisted=false;
@@ -1061,7 +1146,7 @@ function runLoop(landmarker){
     grabbing=false;dragging=false;
     if(releasePeakVel>BURST_V){sphereScale=Math.max(sphereScale,BURST_TO);scaleVel+=4.2;logEv('BURST')}
     else{velY=cl(vEY);velX=cl(vEX)}
-    clearReleaseGrace();logEv('RELEASE');
+    clearReleaseGrace();releaseCoolUntil=performance.now()+RELEASE_COOL_MS;intentFrames=0;logEv('RELEASE');
   }
   function frame(){
     requestAnimationFrame(frame);
@@ -1123,7 +1208,7 @@ function runLoop(landmarker){
       biDist0=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
       biDistS=biDist0;biScale0=sphereScale;logEv('BI-SCALE in');stopTour();
     }else if(biScaling&&(hands.length<2||hinfo[0].pinch>GRAB_OFF||hinfo[1].pinch>GRAB_OFF)){
-      biScaling=false;dragging=false;logEv('BI-SCALE out');
+      biScaling=false;dragging=false;releaseCoolUntil=now+RELEASE_COOL_MS;intentFrames=0;logEv('BI-SCALE out');
     }
     if(biScaling){
       const bd=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
@@ -1159,7 +1244,7 @@ function runLoop(landmarker){
     if(!grabbing&&pinchS<GRAB_ON){
       grabbing=true;palmTracking=false;dragging=true;velX=velY=0;
       lastHX=h.hx;lastHY=h.hy;vEX=vEY=0;
-      grabPinch0=pinchS;clearReleaseGrace();stopTour();
+      grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;intentFrames=0;stopTour();
       if(pinchVel<-BURST_V&&sphereScale>1.1){sphereScale=1.0;scaleVel-=2.4;logEv('SNAP-BACK')}
       logEv('GRAB');
     }else if(grabbing&&pinchS>GRAB_OFF){
@@ -1233,6 +1318,18 @@ function runLoop(landmarker){
           let w=Math.max(0,Math.min(1,edge/EDGE_FADE));
           const rdx=-dx,rdy=dy,spN=Math.hypot(rdx,rdy)/dt;
           if(edge<EDGE_FADE&&spN>EXIT_SPEED&&((h.px<0.5&&rdx<0)||(h.px>0.5&&rdx>0)||(h.py<0.5&&rdy<0)||(h.py>0.5&&rdy>0)))w=0;
+          // 下緣加強衰減:手放到畫面下緣=準備休息,權重歸零
+          if(h.py>BOTTOM_FADE)w*=Math.max(0,Math.min(1,(BOTTOM_DEAD-h.py)/(BOTTOM_DEAD-BOTTOM_FADE)));
+          // 明確「往下收手」(下半區 + 主要是往下移):不注入
+          const dropping=(h.py>DOWN_ZONE&&rdy>0&&rdy>DOWN_RATIO*Math.abs(rdx));
+          if(dropping)w=0;
+          // 冷卻:放開捏合後的殘留不算撥動;但偵測到明確新意圖(連續數幀夠快、且不是往下收手)就立刻解除
+          if(now<releaseCoolUntil){
+            if(!dropping&&speed>INTENT_SPEED&&w>0){
+              if(++intentFrames>=INTENT_FRAMES){releaseCoolUntil=0;logEv('COOL-BREAK')}
+              else w=0;
+            }else{intentFrames=0;w=0}
+          }else intentFrames=0;
           if(speed>0.45&&w>0){ // 速度門檻:慢移=瞄準,不注入動量;「刻意撥動」才帶球
             velY+=(vY-velY)*INJECT*w;velX+=(vX-velX)*INJECT*w;
             if(tourIdx>=0)stopTour();
