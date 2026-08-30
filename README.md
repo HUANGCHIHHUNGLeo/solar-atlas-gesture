@@ -146,7 +146,7 @@ Source code: **MIT**.
 
 **貼圖不是 MIT。** `tex/` 裡的行星與恆星貼圖版權屬 Solar System Scope (INOVE)，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)——可自由使用與修改（含商用），**但必須保留出處標註**。頁尾已經放了標註，fork、散布或部署時請保留。
 
-Bundled libraries keep their own licenses: Three.js (MIT), MediaPipe Tasks Vision and the hand landmark model (Apache 2.0, © Google), One Euro Filter (BSD 3-Clause, © Inria). Full details in [LICENSE](LICENSE).
+Bundled libraries keep their own licenses: Three.js (MIT), MediaPipe Tasks Vision and the hand landmark model (Apache 2.0, © Google), One Euro Filter (BSD 3-Clause, © Inria). Full details in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
