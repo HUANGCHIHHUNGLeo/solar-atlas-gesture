@@ -1319,7 +1319,10 @@ const veil=document.getElementById('veil');
     sphereScale=1;scaleVel=0;clearPan();
     updateCard();
   };
-  window.selectBody=function(bi){
+  /* fromDwell=true:隔空指向的 dwell 觸發。dwell 會因為手抖/短暫失焦而在同一顆天體上重複完成,
+     若沿用「再選一次=取消選取」的切換語意,第二次 dwell 就會把使用者從靠近檢視丟回全景
+     ——這正是 Leo 回報的「標記轉一圈之後彈飛拉遠」。dwell 一律只鎖定,不取消。 */
+  window.selectBody=function(bi,fromDwell){
     if(bi<0){selIdx=-1;focusBi=-1;focusZoom=0;updateCard();return}
     const b=BODIES[bi];
     if(MODE==='stellar'&&b.star){
@@ -1331,7 +1334,7 @@ const veil=document.getElementById('veil');
       }
       updateCard();return;
     }
-    selIdx=(selIdx===bi)?-1:bi;
+    selIdx=(selIdx===bi&&!fromDwell)?-1:bi;
     focusBi=(selIdx>=0)?bi:-1;                   // 焦點切換:飛到選中天體(全尺度層通用)
     if(selIdx>=0)enterFocus(bi);else{focusZoom=0;sphereScale=1;scaleVel=0}
     pulseAt=performance.now();
@@ -2018,7 +2021,8 @@ function runLoop(landmarker){
   const clearReleaseGrace=()=>{releaseSince=0;releasePeakVel=0};
   function finishGrabRelease(){
     grabbing=false;dragging=false;
-    if(releasePeakVel>BURST_V){sphereScale=Math.max(sphereScale,BURST_TO);scaleVel+=4.2;logEv('BURST')}
+    // 靠近檢視中不加縮放衝量(會蓋過焦點倍率造成彈跳);BURST 本身只增不減,維持「不推遠」
+    if(releasePeakVel>BURST_V){sphereScale=Math.max(sphereScale,BURST_TO);if(focusZoom<=0)scaleVel+=4.2;logEv('BURST')}
     else{velY=cl(vEY);velX=cl(vEX)}
     clearReleaseGrace();releaseCoolUntil=performance.now()+RELEASE_COOL_MS;intentFrames=0;logEv('RELEASE');
   }
@@ -2152,7 +2156,10 @@ function runLoop(landmarker){
       grabbing=true;palmTracking=false;dragging=true;velX=velY=0;
       lastHX=h.hx;lastHY=h.hy;vEX=vEY=0;
       grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;intentFrames=0;btnHover=null;btnFired=false;stopTour();
-      if(pinchVel<-BURST_V&&sphereScale>1.1){sphereScale=1.0;scaleVel-=2.4;logEv('SNAP-BACK')}
+      /* SNAP-BACK 只在全景狀態有效。靠近檢視中(focusZoom>0)時,使用者剛 dwell 鎖定完就會放鬆手指,
+         pinch 快速閉合會被誤判成「甩回全景」→ 瞬間 scale=1 再加負衝量,畫面就是彈飛拉遠。
+         另外負衝量會讓縮放衝過頭(彈跳感),改成不加衝量、由縮放彈簧平滑收斂。 */
+      if(pinchVel<-BURST_V&&sphereScale>1.1&&focusZoom<=0){sphereScale=1.0;scaleVel=0;logEv('SNAP-BACK')}
       logEv('GRAB');
     }else if(grabbing&&pinchS>GRAB_OFF){
       if(!releaseSince)releaseSince=now;
@@ -2210,7 +2217,7 @@ function runLoop(landmarker){
           const hitI=(rawI>=0)?rawI:(mag?mag.bi:-1);
           if(hitI!==hoverIdx){hoverIdx=hitI;hoverSince=now;tapDone=false;updateCard()}
           if(hitI>=0){
-            if(!tapDone&&now-hoverSince>DWELL_MS){tapDone=true;pulseAt=performance.now();stopTour();selectBody(hitI);logEv('LOCK '+bodyLabel(hitI))}
+            if(!tapDone&&now-hoverSince>DWELL_MS){tapDone=true;pulseAt=performance.now();stopTour();selectBody(hitI,true);logEv('LOCK '+bodyLabel(hitI))}
             // 磁吸:游標被目標中心拉過去,越靠近拉越多(視覺上黏住,但仍看得出自己指在哪一側)
             let px=sx,py=sy;
             if(mag&&mag.bi===hitI){
