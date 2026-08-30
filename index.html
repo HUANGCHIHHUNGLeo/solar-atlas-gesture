@@ -108,6 +108,10 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 
 @media (max-width:640px){
   #pcard{left:8px;right:auto;top:auto;bottom:calc(60px + env(safe-area-inset-bottom));transform:none;width:206px;padding:10px 11px 8px}
+  /* 靠近檢視時天體佔畫面短邊 44%,手機上卡片要再收一點才不會壓到天體下緣 */
+  #pcard.zoomed{width:176px;padding:8px 9px 6px;max-height:34vh;overflow:hidden}
+  #pcard.zoomed .pfeat{font-size:10px;line-height:1.45}
+  #pcard.zoomed .psrc{display:none}
   #pcard .prow{line-height:1.85;font-size:9px}
   #pcard .pfeat{font-size:11px}
   #airBtns{right:8px;top:auto;bottom:calc(210px + env(safe-area-inset-bottom));transform:none;gap:8px}
@@ -513,7 +517,17 @@ let tourIdx=-1,tourUntil=0;
 let MODE='solar';           // solar | stellar | exo | galaxy | group
 let modeCool=0;             // 尺度切換冷卻(避免抖動來回切)
 let exoStar=null;           // 目前渲染中的系外星系
-let focusBi=-1;             // solar 模式焦點天體(-1=太陽)
+let focusBi=-1;             // 焦點天體(-1=無焦點)
+/* ===== 選中即靠近檢視(Leo 2026-08-31 實機回報「每顆星星被指定後都要能放大」)=====
+   舊版選中只發光+開資料卡,天體本身還是原尺寸。改成:選中後把該天體移到旋轉原點(既有的
+   focusBi 對中機制)並把 sphereScale 推到「該天體半徑約佔畫面短邊 FOCUS_FRAC」的倍率,
+   由既有的縮放彈簧(SCALE_SPRING_OMEGA)自然做出平滑飛近,不另做動畫。
+   focusZoom>0 = 目前處於靠近檢視;它同時(1)把捏合上限從 7 撐開到 focusZoom*3.5,讓小衛星
+   放大後還能再拉近 (2)關掉「縮到底/放到頂換尺度層」的 LOD 自動換層,避免飛近時被彈走。 */
+let focusZoom=0;
+const FOCUS_FRAC=0.22;      // 目標:天體半徑佔畫面短邊 22% → 直徑 44%
+const zoomCap=()=>focusZoom>0?Math.max(7,focusZoom*3.5):7;
+window.__zoomCap=zoomCap;
 let showMoons=true,showDwarfs=true;
 let showNames=(function(){try{return localStorage.getItem('solarAtlasNames')!=='0'}catch(e){return true}})();
 let raycaster=null,camera3=null,renderer3=null,scene3=null;
@@ -865,7 +879,7 @@ const veil=document.getElementById('veil');
         rig.remove(sysGroup);
         if(sysGroup!==solarCache)disposeGroup(sysGroup); // 到哪渲染哪:離開即銷毀(太陽系快取除外)
       }
-      MODE=mode;exoStar=star||null;focusBi=-1;hoverIdx=-1;selIdx=-1;tourIdx=-1;
+      MODE=mode;exoStar=star||null;focusBi=-1;focusZoom=0;hoverIdx=-1;selIdx=-1;tourIdx=-1;
       document.getElementById('tourBtn').classList.remove('tourOn');
       if(mode==='solar')sysGroup=buildSolar();
       else if(mode==='stellar')sysGroup=buildStellar();
@@ -1029,26 +1043,71 @@ const veil=document.getElementById('veil');
     }
     return best<0?null:{bi:best,x:bx,y:by,r:br,rad:brad,d:Math.hypot(cx-bx,cy-by)};
   };
+  /* 天體在畫面上的像素半徑(投影量測,含目前 rig 縮放)。QA 也用它驗放大幅度。 */
+  const _pv=new THREE.Vector3(),_pv2=new THREE.Vector3(),_pup=new THREE.Vector3(0,1,0),_psc=new THREE.Vector3();
+  window.__bodyPx=function(bi){
+    const b=BODIES[bi];if(!b||!camera3)return 0;
+    const obj=b.mesh||b.hit;if(!obj)return 0;
+    const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+    obj.getWorldPosition(_pv);obj.getWorldScale(_psc);
+    _pv2.copy(_pv).addScaledVector(_pup,gr*Math.abs(_psc.x||1));
+    _pv.project(camera3);_pv2.project(camera3);
+    return Math.abs(_pv.y-_pv2.y)*0.5*Math.max(1,canvas.clientHeight);
+  };
+  /* 讓第 bi 顆天體佔畫面短邊 FOCUS_FRAC 所需的 sphereScale。
+     焦點對中後天體落在旋轉原點,故相機距離 = |camera.position|,與 rig 旋轉無關。 */
+  function focusZoomFor(bi){
+    const b=BODIES[bi];if(!b||!camera3)return 0;
+    const obj=b.mesh||b.hit;if(!obj)return 0;
+    const gr=(obj.geometry&&obj.geometry.parameters&&obj.geometry.parameters.radius)||0.2;
+    obj.getWorldScale(_psc);
+    const unitR=gr*Math.abs(_psc.x||1)/(rig.scale.x||1);   // scale=1 時的世界半徑
+    if(!(unitR>0))return 0;
+    const h=Math.max(1,canvas.clientHeight),w=Math.max(1,canvas.clientWidth);
+    const dist=camera3.position.length();
+    const wpp=2*dist*Math.tan(camera3.fov*Math.PI/360)/h;  // 每像素世界單位
+    const targetPx=Math.min(w,h)*FOCUS_FRAC;
+    return Math.max(0.4,targetPx*wpp/unitR);
+  }
+  window.__focusZoomFor=focusZoomFor;
+  function enterFocus(bi){
+    if(cineRAF||tourIdx>=0)return;            // 導覽自己控縮放,不介入
+    let z=focusZoomFor(bi);if(!(z>0))return;
+    z=Math.max(z,sphereScale);   // 只靠近不推遠:已經佔滿畫面的天體(如銀河)選中時維持現況
+    focusZoom=z;sphereScale=z;scaleVel=0;
+  }
+  window.__exitFocus=function(keepSel){
+    focusZoom=0;focusBi=-1;
+    if(!keepSel)selIdx=-1;
+    sphereScale=1;scaleVel=0;
+    updateCard();
+  };
   window.selectBody=function(bi){
-    if(bi<0){selIdx=-1;if(MODE==='solar')focusBi=-1;updateCard();return}
+    if(bi<0){selIdx=-1;focusBi=-1;focusZoom=0;updateCard();return}
     const b=BODIES[bi];
     if(MODE==='stellar'&&b.star){
       if(b.star.id==='sun'){setMode('solar');return}
       if(selIdx===bi&&b.star.pl.length){setMode('exo',b.star);return} // 已選中再點=飛進去
-      selIdx=bi;pulseAt=performance.now();
+      selIdx=bi;focusBi=bi;enterFocus(bi);pulseAt=performance.now();
       if(b.star.pl.length&&selIdx===bi){ // 首點即飛(dwell/tap 都算明確意圖)
         setTimeout(()=>{if(selIdx===bi&&MODE==='stellar')setMode('exo',b.star)},900);
       }
       updateCard();return;
     }
     selIdx=(selIdx===bi)?-1:bi;
-    if(MODE==='solar')focusBi=(selIdx>=0)?bi:-1; // 焦點切換:飛到選中天體
+    focusBi=(selIdx>=0)?bi:-1;                   // 焦點切換:飛到選中天體(全尺度層通用)
+    if(selIdx>=0)enterFocus(bi);else{focusZoom=0;sphereScale=1;scaleVel=0}
     pulseAt=performance.now();
     updateCard();
   };
   window.bodyLabel=function(bi){return (BODIES[bi]&&BODIES[bi].card.en)||''};
+  window.__bodyList=()=>BODIES.map((b,i)=>({i,en:(b.card&&b.card.en)||''}));
+  window.__focusState=()=>({mode:MODE,focusBi,focusZoom:+focusZoom.toFixed(2),scale:+sphereScale.toFixed(2),rig:+(rig?rig.scale.x:0).toFixed(2),sel:selIdx});
   window.resetView=function(){
     stopTour();
+    /* 靠近檢視中:第一下「還原」先退回本層全景(不換尺度層),再按一下才往上一層。
+       這樣「飛近 → 退回」是同一顆按鈕的兩段,不會一按就被丟出整個尺度層。 */
+    if(focusZoom>0||focusBi>=0){window.__exitFocus(false);hoverIdx=-1;velX=0;velY=BASE_VY;spinX=BASE_TILT;spinY=0;return}
     if(MODE==='exo'){setMode('stellar');return}
     if(MODE==='stellar'){setMode('solar');return}
     if(MODE==='galaxy'){setMode('stellar');return}
@@ -1080,7 +1139,7 @@ const veil=document.getElementById('veil');
     const onEnd=opts.onEnd||function(){};
     if(cineRAF){cancelAnimationFrame(cineRAF);cineRAF=0}
     let phase=0,t0=performance.now(),done=false;
-    stopTour();selIdx=-1;hoverIdx=-1;focusBi=-1;
+    stopTour();selIdx=-1;hoverIdx=-1;focusBi=-1;focusZoom=0;
     if(MODE!=='solar')setMode('solar');
     const finish=()=>{if(done)return;done=true;if(cineRAF)cancelAnimationFrame(cineRAF);cineRAF=0;cineStop=null;onEnd()};
     cineStop=finish;
@@ -1090,7 +1149,7 @@ const veil=document.getElementById('veil');
       if(phase===0){                       // 0-3.2s 開場:飛向土星、放大轉動
         if(t>0.5&&focusBi<0&&MODE==='solar'){const si=bodyIdxByEn('SATURN');if(si>=0)window.selectBody(si)}
         sphereScale=Math.min(3.0,1+t*0.7);
-        if(t>3.2){phase=1;selIdx=-1;focusBi=-1;updateCard();}
+        if(t>3.2){phase=1;selIdx=-1;focusBi=-1;focusZoom=0;updateCard();}
       }else if(phase===1){                 // 3.2-11s 一路捏出去,LOD 自己換層直到本星系群
         sphereScale=Math.max(0.30,sphereScale*0.9865);
         if(MODE==='group'||t>13){phase=2;t0=performance.now();sphereScale=1;scaleVel=0}
@@ -1116,7 +1175,7 @@ const veil=document.getElementById('veil');
   let lastPX=0,lastPY=0,lastPT=0,touchDrag=false,downX=0,downY=0,downT=0;
   const ptrs=new Map();
   let pinchD0=0,pinchS0=1,pinchMX=0,pinchMY=0;
-  const clPinch=v=>Math.max(0.18,Math.min(7,v));
+  const clPinch=v=>Math.max(0.18,Math.min(zoomCap(),v)); // 上限隨靠近檢視撐開,飛近後還能再捏近
   core.style.touchAction='none';
   for(const ev of ['gesturestart','gesturechange','gestureend'])
     document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -1174,7 +1233,7 @@ const veil=document.getElementById('veil');
     if(canvas.width!==w*renderer3.getPixelRatio()){renderer3.setSize(w,h,false);camera3.aspect=w/h;camera3.updateProjectionMatrix()}
   }
   /* ---------- 渲染迴圈 ---------- */
-  const focusV=new THREE.Vector3();
+  const focusV=new THREE.Vector3(),_zeroV=new THREE.Vector3(0,0,0);
   let lastT=null;
   setMode('solar'); // 初始建太陽系(veil 過場)
   renderer3.setAnimationLoop(t=>{
@@ -1231,19 +1290,25 @@ const veil=document.getElementById('veil');
        跟太陽自己的橘金光暈區分靠顏色(這裡是 HUD 青)+ 脈動節奏。 */
     if(hovRing&&selRing){
       const bt=nowP/1000;
-      driveRing(hovRing,(hoverIdx>=0&&hoverIdx!==selIdx)?hoverIdx:-1,0.34,1.28,0);
-      driveRing(selRing,selIdx,0.62,1.40,0.11*Math.sin(bt*3.4));
+      /* 靠近檢視時光圈退到很淡:天體已經佔滿畫面,不需要再靠光圈指認,
+         光圈維持原亮度會蓋掉貼圖邊緣、也會壓到資料卡與按鈕(手機尤其明顯)。 */
+      const rf=focusZoom>0?0.16:1;
+      driveRing(hovRing,(hoverIdx>=0&&hoverIdx!==selIdx)?hoverIdx:-1,0.34*rf,1.28,0);
+      driveRing(selRing,selIdx,0.62*rf,1.40,0.11*rf*Math.sin(bt*3.4));
     }
-    // 焦點對中(solar):sysGroup 平移讓焦點天體落在旋轉/縮放原點
-    if(MODE==='solar'){
-      let target=null;
-      const fb=(tourIdx>=0)?tourFocusBi:focusBi;
-      if(fb>=0&&solarRefs.bodies[fb]){
-        solarRefs.bodies[fb].mesh.getWorldPosition(focusV);
+    // 焦點對中(全尺度層):sysGroup 平移讓焦點天體落在旋轉/縮放原點,平滑 lerp = 平滑飛近
+    if(sysGroup){
+      const fb=(tourIdx>=0&&MODE==='solar')?tourFocusBi:focusBi;
+      const fo=(fb>=0&&BODIES[fb])?(BODIES[fb].mesh||BODIES[fb].hit):null;
+      let target;
+      if(fo){
+        fo.getWorldPosition(focusV);
         sysGroup.worldToLocal(focusV);
-        target=focusV.clone().multiplyScalar(-1);
-      }else target=new THREE.Vector3(0,0,0);
-      sysGroup.position.lerp(target,Math.min(1,3.2*dt));
+        target=focusV.multiplyScalar(-1);
+      }else target=_zeroV;
+      // 幀率無關的平滑:1-e^(-k·dt)。舊式 min(1,3.2·dt) 在低幀率時收斂幀數不足,
+      // 遠日天體(冥王星等)會卡在半路貼著鏡頭 → 看起來爆掉。
+      sysGroup.position.lerp(target,1-Math.exp(-4.0*dt));
     }
     // 縮放彈簧(gesture 原式)
     const scaleNow=rig.scale.x,scaleDelta=scaleNow-sphereScale;
@@ -1254,8 +1319,12 @@ const veil=document.getElementById('veil');
     if((sphereScale-scaleNow)*(sphereScale-cs)<=0){cs=sphereScale;scaleVel=0}
     if(cs<0.18){cs=0.18;scaleVel=0}
     rig.scale.set(cs,cs,cs);
+    /* 靠近檢視中:捏合縮小到目標倍率的 0.3 以下 = 明確想退出 → 回本層全景。
+       這段必須擋在 LOD 換層之前,否則飛近小衛星(倍率上百)時一縮就被彈到別的尺度層。 */
+    if(focusZoom>0&&tourIdx<0&&!cineRAF){
+      if(sphereScale<focusZoom*0.3){window.__exitFocus(false)}
+    }else if(nowP>modeCool){
     // 連續縮放跨尺度(遊戲式 LOD):縮到底=上一層,放大到頂=下一層
-    if(nowP>modeCool){
       if(cs<0.32&&sphereScale<0.33){
         if(MODE==='solar')setMode('stellar');
         else if(MODE==='stellar')setMode('galaxy');
@@ -1283,6 +1352,7 @@ function updateCard(){
   document.getElementById('pcRows').innerHTML=rz(c.rows).map(r=>'<div class="prow"><span class="k">'+rowK(r[0])+'</span><span class="v">'+rowV(r[1])+'</span></div>').join('');
   document.getElementById('pcFeat').textContent=rz(c.feat);
   document.getElementById('pcSrc').textContent=rz(c.src);
+  card.classList.toggle('zoomed',focusZoom>0);
   card.style.display='block';
 }
 /* ---------- 按鈕接線(主 script:不依賴鏡頭啟動) ---------- */
@@ -1670,7 +1740,7 @@ function runLoop(landmarker){
   if(DEBUG){dbgEl=document.createElement('div');dbgEl.id='ghud';document.body.appendChild(dbgEl)}
   const logEv=t=>{if(DEBUG){dbgLog.unshift((performance.now()/1000).toFixed(1)+'s '+t);dbgLog.length=Math.min(dbgLog.length,7)}};
   const cl=v=>Math.max(-VEL_MAX,Math.min(VEL_MAX,v));
-  const clS=v=>Math.max(SCALE_MIN,Math.min(SCALE_MAX,v));
+  const clS=v=>Math.max(SCALE_MIN,Math.min(window.__zoomCap?window.__zoomCap():SCALE_MAX,v));
   const clearReleaseGrace=()=>{releaseSince=0;releasePeakVel=0};
   function finishGrabRelease(){
     grabbing=false;dragging=false;
