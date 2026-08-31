@@ -139,6 +139,33 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 #tutBtn:active,#tutBtn:hover{background:rgba(0,217,255,.2);color:#fff}
 @media (max-width:640px){#tutBtn{left:8px;font-size:9px;padding:5px 8px;top:calc(96px + env(safe-area-inset-top))}}
 
+/* ===== 可拖曳時間軸(2026-08-31) =====
+   拖動 = 直接設定模擬儒略日,行星位置照樣走 JPL 要素解克卜勒方程重算,不是預錄動畫。 */
+#tline{position:absolute;left:50%;transform:translateX(-50%);z-index:5;
+  bottom:calc(40px + env(safe-area-inset-bottom));width:min(74vw,560px);display:none;
+  align-items:center;gap:9px}
+#tline.on{display:flex}
+/* 開場畫面上「啟用鏡頭/看導覽」佔著底部中間,時間軸先讓開,按掉之後再落回底部 */
+#tline.raised{bottom:calc(146px + env(safe-area-inset-bottom))}
+#tline button{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1.5px;
+  color:#7fdcff;background:rgba(0,217,255,.06);border:1px solid rgba(0,217,255,.35);
+  border-radius:3px;padding:5px 8px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+#tline button:hover,#tline button:active{background:rgba(0,217,255,.2);color:#fff}
+#tlTrack{position:relative;flex:1 1 auto;height:22px;cursor:ew-resize;touch-action:none}
+#tlTrack::before{content:'';position:absolute;left:0;right:0;top:10px;height:2px;
+  background:rgba(0,217,255,.22);border-radius:1px}
+#tlNow{position:absolute;top:5px;width:1px;height:12px;background:rgba(255,255,255,.35)}
+#tlFill{position:absolute;top:10px;height:2px;background:rgba(255,179,71,.55);border-radius:1px}
+#tlKnob{position:absolute;top:4px;width:9px;height:14px;margin-left:-4.5px;border-radius:2px;
+  background:#ffb347;box-shadow:0 0 10px rgba(255,179,71,.8);pointer-events:none}
+#tlTrack.live #tlKnob{background:#7fdcff;box-shadow:0 0 10px rgba(0,217,255,.7)}
+#tlTrack.live #tlFill{background:rgba(0,217,255,.4)}
+@media (max-width:640px){
+  #tline{width:88vw;bottom:calc(52px + env(safe-area-inset-bottom));gap:6px}
+  #tline.raised{bottom:calc(152px + env(safe-area-inset-bottom))}
+  #tline button{font-size:8px;padding:4px 6px;letter-spacing:1px}
+}
+
 /* ===== 上一層比例尺(2026-08-31) =====
    七層尺度一路鑽進來之後,「我現在在多大」會整個消失。這個面板固定顯示「上一層」
    (也就是往外一層、你剛剛離開的那層)當參照:畫出它的範圍、標出目前這層在裡面佔多少,
@@ -312,6 +339,14 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
       <button id="tutNext" type="button">下一個</button>
     </div>
   </div>
+</div>
+
+<div id="tline">
+  <button id="tlSpan" type="button">±1 年</button>
+  <div id="tlTrack" class="live">
+    <div id="tlFill"></div><div id="tlNow"></div><div id="tlKnob"></div>
+  </div>
+  <button id="tlNowBtn" type="button">現在</button>
 </div>
 
 <div id="scaleRef">
@@ -1140,6 +1175,8 @@ const UI={
  imgCredit:['影像','Image'],
  raLbl:['赤經 RA','RA'],decLbl:['赤緯 Dec','Dec'],eclLbl:['黃經/黃緯','Ecl. lon/lat'],plxLbl:['視差','Parallax'],
  smaxLbl:['軌道半長軸','Semi-major axis'],
+ tlNow:['現在','NOW'],
+ tlSpan30:['±30 天','±30 d'],tlSpan1:['±1 年','±1 yr'],tlSpan10:['±10 年','±10 yr'],tlSpan50:['±50 年','±50 yr'],
  srTitle:['上一層當比例尺','ONE LAYER OUT'],
  srSpan:['半徑','radius'],
  srRatio:['這一層 ≈ 上一層的','this layer spans about'],
@@ -1225,13 +1262,17 @@ function helioLon(id,jd){
 const TIME_RATES=[0,1,30,365];                  // 模擬天數 / 真實秒;0=即時
 let timeRateI=0, simJD=jdOf(Date.now()), lastRealMs=Date.now(), lastStamp=0;
 function nowJD(){return jdOf(Date.now())}
-function resetTime(){timeRateI=0;simJD=nowJD();lastRealMs=Date.now()}
+/* 拖時間軸時把模擬時間凍在使用者拖到的位置。行星位置每一幀都還是拿 simJD 去解克卜勒方程,
+   不是播放預錄動畫 —— 拖到哪一天,看到的就是那一天真的算出來的位置(2026-08-31) */
+let timeFrozen=false;
+function resetTime(){timeRateI=0;timeFrozen=false;simJD=nowJD();lastRealMs=Date.now()}
 function tickTime(){
   const t=Date.now(), r=TIME_RATES[timeRateI];
+  if(timeFrozen){lastRealMs=t;return}
   if(r===0){simJD=jdOf(t)}else{simJD+=(t-lastRealMs)/1000*r}
   lastRealMs=t;
 }
-function isNow(){return TIME_RATES[timeRateI]===0}
+function isNow(){return !timeFrozen&&TIME_RATES[timeRateI]===0}
 /* 顯示用:台灣時間(UTC+8) */
 function stampTxt(){
   const ms=(simJD-2440587.5)*86400000;
@@ -1239,7 +1280,8 @@ function stampTxt(){
   const p=n=>String(n).padStart(2,'0');
   const s=d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+' UTC+8';
   const r=TIME_RATES[timeRateI];
-  const rate=r===0?(LANG==='en'?'LIVE':'即時'):(LANG==='en'?('×'+r+' d/s'):(r+' 天/秒'));
+  const rate=timeFrozen?(LANG==='en'?'SCRUBBED':'手動時間')
+            :r===0?(LANG==='en'?'LIVE':'即時'):(LANG==='en'?('×'+r+' d/s'):(r+' 天/秒'));
   return (LANG==='en'?'POSITIONS COMPUTED FOR ':'行星位置對應 ')+s+' · '+rate;
 }
 
@@ -2011,6 +2053,77 @@ const veil=document.getElementById('veil');
     return ref?{mode:MODE,ref,rCur:layerRadiusLy(MODE),rRef:layerRadiusLy(ref),
       ratio:layerRadiusLy(MODE)/layerRadiusLy(ref),on:srBox.classList.contains('on')}:{mode:MODE,ref:null,on:srBox.classList.contains('on')}};
 
+  /* =====================================================================
+     可拖曳時間軸(2026-08-31,Leo 核准的競品改進第 4 項)
+     拖動只做一件事:把 simJD 設成拖到的那一天。行星位置仍然是每一幀拿 simJD 去解
+     克卜勒方程(helioLon),所以拖到的每一格都是真的重算,不是預錄動畫或內插。
+     範圍:以「現在」為中心的對稱視窗,可切 ±30天/±1年/±10年/±50年,並硬夾在
+     1800-2050 —— 那是 JPL 近似要素自己聲明的適用區間,超出去就不是這份資料能保證的。
+     只在太陽系層顯示,其他尺度層沒有隨時間變的東西。
+  ===================================================================== */
+  const TL_SPANS=[{k:'tlSpan30',d:30},{k:'tlSpan1',d:365.25},{k:'tlSpan10',d:3652.5},{k:'tlSpan50',d:18262.5}];
+  const JD_MIN=jdOf(Date.UTC(1800,0,1)), JD_MAX=jdOf(Date.UTC(2050,11,31));  // JPL 要素適用區間
+  let tlSpanI=1,tlDragging=false;
+  const tline=document.getElementById('tline'),tlTrack=document.getElementById('tlTrack'),
+        tlKnob=document.getElementById('tlKnob'),tlFill=document.getElementById('tlFill'),
+        tlNowTick=document.getElementById('tlNow'),tlSpanBtn=document.getElementById('tlSpan'),
+        tlNowBtn=document.getElementById('tlNowBtn');
+  const tlRange=()=>{
+    const c=nowJD(),h=TL_SPANS[tlSpanI].d;
+    return {lo:Math.max(JD_MIN,c-h),hi:Math.min(JD_MAX,c+h),c};
+  };
+  function tlLayout(){
+    const {lo,hi,c}=tlRange();
+    const W=tlTrack.clientWidth||1;
+    const f=v=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
+    const x=f(simJD)*W, xn=f(c)*W;
+    tlKnob.style.left=x+'px';
+    tlNowTick.style.left=xn+'px';
+    tlFill.style.left=Math.min(x,xn)+'px';
+    tlFill.style.width=Math.abs(x-xn)+'px';
+    tlTrack.classList.toggle('live',!timeFrozen);
+    const _sb=document.getElementById('startBtn');
+    tline.classList.toggle('raised',!!_sb&&_sb.style.display!=='none');
+  }
+  function tlSetFromX(clientX){
+    const r=tlTrack.getBoundingClientRect();
+    const t=Math.max(0,Math.min(1,(clientX-r.left)/(r.width||1)));
+    const {lo,hi}=tlRange();
+    timeFrozen=true;
+    simJD=lo+t*(hi-lo);
+    lastRealMs=Date.now();
+    tlLayout();
+    updateCard();   // 卡片開著就跟著更新;沒開的話 updateCard 自己會收掉
+    const ts=document.getElementById('tstamp');if(ts)ts.textContent=stampTxt();
+  }
+  tlTrack.addEventListener('pointerdown',e=>{
+    tlDragging=true;tlTrack.setPointerCapture(e.pointerId);tlSetFromX(e.clientX);e.preventDefault();
+  });
+  tlTrack.addEventListener('pointermove',e=>{if(tlDragging)tlSetFromX(e.clientX)});
+  const tlEnd=e=>{if(tlDragging){tlDragging=false;try{tlTrack.releasePointerCapture(e.pointerId)}catch(_){}}};
+  tlTrack.addEventListener('pointerup',tlEnd);
+  tlTrack.addEventListener('pointercancel',tlEnd);
+  tlSpanBtn.addEventListener('click',()=>{tlSpanI=(tlSpanI+1)%TL_SPANS.length;tlApplyLang();tlLayout()});
+  tlNowBtn.addEventListener('click',()=>{resetTime();tlLayout();updateCard();
+    applyLangStatic();const ts=document.getElementById('tstamp');if(ts)ts.textContent=stampTxt()});
+  function tlApplyLang(){
+    tlSpanBtn.textContent=T(TL_SPANS[tlSpanI].k);
+    tlNowBtn.textContent=T('tlNow');
+  }
+  function tlVisible(){
+    const show=(MODE==='solar');
+    tline.classList.toggle('on',show);
+    if(show){tlApplyLang();tlLayout()}
+  }
+  window.__timeline={
+    set:jd=>{timeFrozen=true;simJD=jd;lastRealMs=Date.now();tlLayout()},
+    dragTo:t=>{const r=tlTrack.getBoundingClientRect();tlSetFromX(r.left+r.width*t)},
+    state:()=>({jd:simJD,frozen:timeFrozen,span:TL_SPANS[tlSpanI].d,
+                visible:tline.classList.contains('on'),stamp:stampTxt()}),
+    now:()=>{resetTime();tlLayout()},
+    layout:tlLayout
+  };
+
   const MODE_TAG=()=>({solar:T('tagSolar'),stellar:T('tagStellar'),exo:T('tagExo'),mwin:T('tagMWIn'),
     galaxy:T('tagGalaxy'),group:T('tagGroup'),super:T('tagSuper'),cosmic:T('tagCosmic')});
   /* 尺度層由內到外的順序,換層一律走這條鏈,不要再各處手寫 if/else */
@@ -2052,6 +2165,7 @@ const veil=document.getElementById('veil');
       up.style.display=(mode==='exo'||mode==='cosmic')?'none':'';
       updateCard();
       updateScaleRef();          // 換層 = 參照層也跟著換
+      tlVisible();               // 時間軸只在太陽系層有意義
       modeCool=performance.now()+900;
       veil.style.opacity='0';
     },250);
@@ -2092,6 +2206,7 @@ const veil=document.getElementById('veil');
     const up=document.getElementById('upBtn');
     up.textContent=UPKEY[MODE]?T(UPKEY[MODE]):'';
     updateScaleRef();
+    tlApplyLang();
     buildNameLabels();
   };
   function updateNameLabels(){
@@ -2456,7 +2571,7 @@ const veil=document.getElementById('veil');
         if(b.isPlanet)b.mesh.rotation.y+=0.4*dt;
       }
       const ts=document.getElementById('tstamp');
-      if(ts&&nowP-lastStamp>500){lastStamp=nowP;ts.textContent=stampTxt();if(cardOpen&&!isNow())updateCard()}
+      if(ts&&nowP-lastStamp>500){lastStamp=nowP;ts.textContent=stampTxt();if(cardOpen&&!isNow())updateCard();if(window.__timeline)window.__timeline.layout()}
     }else if(MODE==='exo'){
       if(!cardOpen)for(const b of BODIES)if(b.pivot)b.pivot.rotation.y+=b.w*dt;
     }else if(MODE==='galaxy'&&sysGroup.userData.disk){
