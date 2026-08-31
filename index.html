@@ -139,6 +139,31 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 #tutBtn:active,#tutBtn:hover{background:rgba(0,217,255,.2);color:#fff}
 @media (max-width:640px){#tutBtn{left:8px;font-size:9px;padding:5px 8px;top:calc(96px + env(safe-area-inset-top))}}
 
+/* ===== 上一層比例尺(2026-08-31) =====
+   七層尺度一路鑽進來之後,「我現在在多大」會整個消失。這個面板固定顯示「上一層」
+   (也就是往外一層、你剛剛離開的那層)當參照:畫出它的範圍、標出目前這層在裡面佔多少,
+   並點名那層的一個認得出來的地標。純 DOM + 一張小 canvas,不進 WebGL。 */
+#scaleRef{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));z-index:5;
+  width:150px;padding:9px 10px 8px;display:none;
+  background:rgba(1,10,18,.78);border:1px solid rgba(0,217,255,.32);border-radius:3px;
+  box-shadow:0 0 16px rgba(0,217,255,.16);backdrop-filter:blur(3px)}
+#scaleRef.on{display:block}
+#srTitle{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;
+  color:rgba(127,220,255,.55);margin-bottom:6px}
+#srCv{width:128px;height:128px;display:block;margin:0 auto}
+#srName{font-family:'Share Tech Mono',monospace;font-size:9.5px;letter-spacing:1px;color:#ffb347;
+  margin-top:6px;line-height:1.5}
+#srMark{font-family:'Share Tech Mono',monospace;font-size:8.5px;letter-spacing:.5px;
+  color:rgba(207,233,245,.8);line-height:1.55;margin-top:3px}
+#srRatio{font-family:'Share Tech Mono',monospace;font-size:8.5px;letter-spacing:.5px;
+  color:rgba(127,220,255,.6);line-height:1.5;margin-top:3px}
+@media (max-width:640px){
+  /* 手機:按鈕欄已經佔掉右側,只留兩行字,不畫圖 */
+  #scaleRef{width:auto;max-width:58vw;right:8px;bottom:calc(44px + env(safe-area-inset-bottom));padding:6px 8px}
+  #srCv{display:none}
+  #srName{font-size:8.5px}#srMark,#srRatio{font-size:7.5px}
+}
+
 /* 資料卡(左側) */
 #pcard{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:4;width:232px;max-width:62vw;
   background:rgba(1,10,18,.82);border:1px solid rgba(0,217,255,.45);border-radius:3px;padding:13px 14px 10px;
@@ -287,6 +312,14 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
       <button id="tutNext" type="button">下一個</button>
     </div>
   </div>
+</div>
+
+<div id="scaleRef">
+  <div id="srTitle">SCALE REFERENCE</div>
+  <canvas id="srCv" width="128" height="128"></canvas>
+  <div id="srName">--</div>
+  <div id="srMark">--</div>
+  <div id="srRatio">--</div>
 </div>
 
 <div class="tstamp" id="tstamp">行星位置對應 —</div>
@@ -1107,6 +1140,13 @@ const UI={
  imgCredit:['影像','Image'],
  raLbl:['赤經 RA','RA'],decLbl:['赤緯 Dec','Dec'],eclLbl:['黃經/黃緯','Ecl. lon/lat'],plxLbl:['視差','Parallax'],
  smaxLbl:['軌道半長軸','Semi-major axis'],
+ srTitle:['上一層當比例尺','ONE LAYER OUT'],
+ srSpan:['半徑','radius'],
+ srRatio:['這一層 ≈ 上一層的','this layer spans about'],
+ srOf:['','of it'],
+ srLandmark:['地標','landmark'],
+ srClamp:['(圖上放大顯示,實際比這小得多)','(marker enlarged to stay visible)'],
+ ly:['光年','ly'],au:['天文單位 AU','AU'],
  bvLbl:['B-V 色指數','B−V colour index'],
  teffLbl:['估算表面溫度','Estimated surface temp.'],
  bvNone:['查無(太暗,不在 Hipparcos 星表內)','not available — too faint for Hipparcos'],
@@ -1867,6 +1907,110 @@ const veil=document.getElementById('veil');
       }
     });
   }
+  /* =====================================================================
+     上一層當比例尺(2026-08-31,Leo 核准的競品改進第 3 項)
+     問題:七層尺度一路鑽進去,到了某一層之後「我現在在多大」完全沒有著力點。
+     做法:固定顯示「往外一層」(= 你剛剛離開的那層)當參照 —— 畫它的範圍、把這一層
+     畫成裡面的一個標記、並點名那層一個認得出來的地標。
+     半徑怎麼來的:能從資料算的就算(取該層資料裡最遠的天體),算不出來的兩層用有出處的值:
+       solar  = 海王星軌道半長軸 30.07 AU(本檔 KEP 表,JPL)
+       galaxy = 銀河系半徑約 50,000 光年(NASA 科普值,介面本來就標著)
+     所以之後有人在某層加了更遠的天體,比例尺會自己跟著對,不用另外維護一張表。
+     比值是真的算出來的;圖上的標記在低於 2.5px 時會被撐大以免看不見,那時會另外標明。
+  ===================================================================== */
+  const LY_PER_AU=1/63241.077;
+  const _maxDist=arr=>{let m=0;for(const o of arr)if(o&&o.dist>m)m=o.dist;return m};
+  function layerRadiusLy(m){
+    if(m==='solar')return 30.07*LY_PER_AU;                       // 海王星軌道(JPL 近似要素)
+    if(m==='stellar'||m==='exo')return Math.max(...STARS.filter(s=>!s.far).map(s=>s.dist));
+    if(m==='mwin')return _maxDist(MW_INSIDE);
+    if(m==='galaxy')return 50000;                                // 銀河半徑(介面 galRadius 同一個值)
+    if(m==='group')return _maxDist(LOCAL_GROUP);
+    if(m==='super')return _maxDist(SUPER_GROUP);
+    if(m==='cosmic')return _maxDist(COSMIC);
+    return 0;
+  }
+  /* 每個參照層點名一個地標:直接從該層的資料抓,名稱與距離都不另外手打 */
+  const _find=(arr,id)=>arr.find(o=>o.id===id);
+  function layerLandmark(m){
+    const nm=o=>o?(LANG==='en'?(o.en||o.zh):(o.zh||o.en)):null;
+    if(m==='stellar'){const o=_find(STARS,'proxima');return o&&{n:nm(o),d:o.dist}}
+    if(m==='mwin'){const o=_find(MW_INSIDE,'m42');return o&&{n:nm(o),d:o.dist}}
+    if(m==='galaxy'){const o=_find(MW_INSIDE,'sgrastar');return o&&{n:nm(o),d:o.dist}}
+    if(m==='group'){const o=_find(LOCAL_GROUP,'m31');return o&&{n:nm(o),d:o.dist}}
+    if(m==='super'){const o=_find(SUPER_GROUP,'virgo');return o&&{n:nm(o),d:o.dist}}
+    if(m==='cosmic'){const o=_find(COSMIC,'laniakea');return o&&{n:nm(o),d:o.dist}}
+    return null;
+  }
+  /* 中文用萬/億(1e4/1e8),英文用 million/billion —— 直接套英文位數會變成「46.5 十億光年」 */
+  const _sig=v=>v>=100?Math.round(v).toLocaleString('en-US'):(v>=10?v.toFixed(1):v.toFixed(2));
+  const fmtLy=v=>{
+    if(v<1e-3)return (v/LY_PER_AU).toFixed(1)+' '+T('au');
+    const u=T('ly');
+    if(LANG==='en'){
+      if(v>=1e9)return _sig(v/1e9)+' billion '+u;
+      if(v>=1e6)return _sig(v/1e6)+' million '+u;
+      return Math.round(v).toLocaleString('en-US')+' '+u;
+    }
+    if(v>=1e8)return _sig(v/1e8)+' 億'+u;
+    if(v>=1e4)return _sig(v/1e4)+' 萬'+u;
+    return (v<100?v.toFixed(2):Math.round(v).toLocaleString('en-US'))+' '+u;
+  };
+  const fmtRatio=r=>{                                            // r = 目前層 / 參照層
+    if(r>=0.1)return '1/'+(1/r).toFixed(1);
+    const inv=1/r;
+    if(inv>=1e6)return '1/'+(inv/1e6).toPrecision(3).replace(/\.?0+$/,'')+(LANG==='en'?' million':' 百萬');
+    return '1/'+Math.round(inv).toLocaleString('en-US');
+  };
+  const srBox=document.getElementById('scaleRef'),srCv=document.getElementById('srCv'),
+        srTitleEl=document.getElementById('srTitle'),srNameEl=document.getElementById('srName'),
+        srMarkEl=document.getElementById('srMark'),srRatioEl=document.getElementById('srRatio');
+  const srCtx=srCv.getContext('2d');
+  function drawScaleRef(frac,clamped){
+    const dpr=Math.min(2,window.devicePixelRatio||1),S=128;
+    if(srCv.width!==S*dpr){srCv.width=S*dpr;srCv.height=S*dpr}
+    srCtx.setTransform(dpr,0,0,dpr,0,0);
+    srCtx.clearRect(0,0,S,S);
+    const cx=S/2,cy=S/2,R=S*0.40;
+    // 參照層:外圈
+    srCtx.strokeStyle='rgba(0,217,255,.55)';srCtx.lineWidth=1.2;
+    srCtx.beginPath();srCtx.arc(cx,cy,R,0,7);srCtx.stroke();
+    srCtx.strokeStyle='rgba(0,217,255,.16)';
+    srCtx.beginPath();srCtx.arc(cx,cy,R*0.66,0,7);srCtx.stroke();
+    srCtx.beginPath();srCtx.arc(cx,cy,R*0.33,0,7);srCtx.stroke();
+    // 目前層:裡面的標記
+    const r=Math.max(2.5,R*frac);
+    srCtx.fillStyle='rgba(255,179,71,.30)';
+    srCtx.strokeStyle='#ffb347';srCtx.lineWidth=1.4;
+    srCtx.beginPath();srCtx.arc(cx,cy,r,0,7);srCtx.fill();srCtx.stroke();
+    if(clamped){                                    // 撐大過的標記加一圈虛線,表示「不是照比例畫的」
+      srCtx.setLineDash([2,3]);srCtx.strokeStyle='rgba(255,179,71,.5)';
+      srCtx.beginPath();srCtx.arc(cx,cy,r+3.5,0,7);srCtx.stroke();srCtx.setLineDash([]);
+    }
+    // 「我們在這」十字
+    srCtx.strokeStyle='rgba(255,255,255,.75)';srCtx.lineWidth=1;
+    srCtx.beginPath();srCtx.moveTo(cx-3,cy);srCtx.lineTo(cx+3,cy);
+    srCtx.moveTo(cx,cy-3);srCtx.lineTo(cx,cy+3);srCtx.stroke();
+  }
+  function updateScaleRef(){
+    const cur=(MODE==='exo')?'stellar':MODE;
+    const ref=modeStep(cur,1);                       // 往外一層 = 剛剛離開的那層
+    if(!ref){srBox.classList.remove('on');return}     // 最外層沒有「上一層」
+    const rRef=layerRadiusLy(ref),rCur=layerRadiusLy(MODE);
+    if(!(rRef>0&&rCur>0)){srBox.classList.remove('on');return}
+    const frac=rCur/rRef, clamped=(128*0.40*frac)<2.5;
+    srTitleEl.textContent=T('srTitle');
+    srNameEl.textContent=MODE_TAG()[ref].split(' · ')[0].split(' (')[0];  // 標籤帶括號註解的層只取名字
+    const lm=layerLandmark(ref);
+    srMarkEl.textContent=T('srSpan')+' '+fmtLy(rRef)+(lm?(' · '+T('srLandmark')+' '+lm.n+' '+fmtLy(lm.d)):'');
+    srRatioEl.textContent=T('srRatio')+' '+fmtRatio(frac)+(clamped?(' '+T('srClamp')):'');
+    drawScaleRef(frac,clamped);
+    srBox.classList.add('on');
+  }
+  window.__scaleRef=()=>{const cur=(MODE==='exo')?'stellar':MODE,ref=modeStep(cur,1);
+    return ref?{mode:MODE,ref,rCur:layerRadiusLy(MODE),rRef:layerRadiusLy(ref),
+      ratio:layerRadiusLy(MODE)/layerRadiusLy(ref),on:srBox.classList.contains('on')}:{mode:MODE,ref:null,on:srBox.classList.contains('on')}};
+
   const MODE_TAG=()=>({solar:T('tagSolar'),stellar:T('tagStellar'),exo:T('tagExo'),mwin:T('tagMWIn'),
     galaxy:T('tagGalaxy'),group:T('tagGroup'),super:T('tagSuper'),cosmic:T('tagCosmic')});
   /* 尺度層由內到外的順序,換層一律走這條鏈,不要再各處手寫 if/else */
@@ -1907,6 +2051,7 @@ const veil=document.getElementById('veil');
       up.textContent=UPKEY[mode]?T(UPKEY[mode]):'';
       up.style.display=(mode==='exo'||mode==='cosmic')?'none':'';
       updateCard();
+      updateScaleRef();          // 換層 = 參照層也跟著換
       modeCool=performance.now()+900;
       veil.style.opacity='0';
     },250);
@@ -1946,6 +2091,7 @@ const veil=document.getElementById('veil');
     scaleTag.textContent=MODE_TAG()[MODE]+(exoStar?(' · '+exoStar.en):'');
     const up=document.getElementById('upBtn');
     up.textContent=UPKEY[MODE]?T(UPKEY[MODE]):'';
+    updateScaleRef();
     buildNameLabels();
   };
   function updateNameLabels(){
