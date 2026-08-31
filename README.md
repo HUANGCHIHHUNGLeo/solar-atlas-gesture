@@ -227,6 +227,34 @@ Worst case **0.074° (Saturn)** — about a seventh of the Moon's apparent width
 
 ---
 
+## This atlas cannot predict eclipses / 本圖不會算日食
+
+Worth saying plainly, because a solar system model that shows a Moon invites the assumption.
+
+**The Moon's orbital phase here is decorative.** Planets and dwarf planets are placed by solving Kepler's equation from `simJD`; moons are not. A moon's pivot starts at `rank * 1.9` radians — literally "which moon of this planet is it", spaced out so the orbits look tidy — and then advances by a fixed display rate every frame. It never reads the simulated time. Dragging the timeline will not walk the Moon to where it really was. **Its position at any given instant is arbitrary, and can be wrong by up to 180°.** This is not an inaccuracy to be tightened; nothing is being computed.
+
+月球在這裡的相位是裝飾性的：起始角是 `rank * 1.9`（「這是這顆行星的第幾顆衛星」），之後每幀加一個固定顯示角速度，完全不讀模擬時間。拖時間軸不會讓月球走到它真正在的位置，誤差可以到 180°。這不是「不夠準」，是根本沒在算。
+
+What *was* verified is the half this project does compute. At a solar eclipse the Sun's geocentric ecliptic longitude equals Earth's heliocentric longitude plus 180° — which is the longitude the Moon has to reach. Seven real eclipses were taken from the [NASA GSFC Five Millennium Catalog](https://eclipse.gsfc.nasa.gov/solar.html) (Espenak & Meeus), converted from TD to UT with each entry's own ΔT, and Earth's position at those instants compared against JPL Horizons geometric vectors (`VEC_CORR=NONE`, matching this page's geometric model rather than apparent place):
+
+| Eclipse | Greatest eclipse (UT) | This page | Horizons | Difference |
+|---|---|---|---|---|
+| 1919-05-29 (Eddington) | 13:08:34 | 248.23310° | 248.23037° | +9.8″ |
+| 1970-03-07 | 17:37:50 | 167.15920° | 167.15780° | +5.0″ |
+| 1999-08-11 | 11:03:05 | 318.36208° | 318.36328° | −4.3″ |
+| 2017-08-21 | 18:25:30 | 328.64156° | 328.64008° | +5.3″ |
+| 2024-04-08 | 18:17:15 | 199.06737° | 199.06533° | +7.4″ |
+| 2045-08-12 | 17:41:10 | 319.79095° | 319.78815° | +10.1″ |
+| 2078-05-11 ⚠ | 17:54:22 | 230.37369° | 230.37553° | −6.6″ |
+
+⚠ 2078 is deliberately outside the 1800–2050 validity the JPL elements state for themselves. It does not degrade — but that is a fact about Earth, whose secular rates are small, and says nothing about Saturn.
+
+**Worst error inside the stated range: 0.0028° (10.1 arcsec)** — about 4 minutes of Earth's motion, or 1/190 of the Sun's apparent diameter. Roughly 2.9″ of that is a known simplification: `jdOf()` treats UTC as TT/TDB, and the ~70 s difference is worth 0.0008° of Earth's longitude.
+
+Script and raw output: `_qa/eclipse-20260831/` in the site repo. No parameters were adjusted to improve these numbers.
+
+---
+
 ## Known problems — help wanted / 已知問題
 
 The gesture layer still has real, reproducible, unsolved problems. **Each one is filed as an issue with reproduction steps and code pointers — [see the open issues](https://github.com/HUANGCHIHHUNGLeo/solar-atlas-gesture/issues).**
