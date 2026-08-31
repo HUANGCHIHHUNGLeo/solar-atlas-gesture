@@ -350,29 +350,83 @@ const DWARFS=[
  {id:'ceres',zh:'穀神星',en:'CERES',color:0x9a938a,diam:'950',mass:'0.00094',dist:'414.0',distN:414.0,orbit:'1680',orbitN:1680,rot:'9.1',temp:'-105',moons:'0',feat:'小行星帶最大天體,也是最靠近太陽的矮行星',src:SRC_NSSDC},
  {id:'pluto',zh:'冥王星',en:'PLUTO',color:0xc9b39a,diam:'2376',mass:'0.0130',dist:'5906.4',distN:5906.4,orbit:'90,560',orbitN:90560,rot:'-153.3',temp:'-225',moons:'5',feat:'2006 年起歸類為矮行星,擁有冰川心形平原',src:SRC_NSSDC}
 ];
-/* 鄰近恆星(星際層)。dist=光年;pl=系外行星資料;spec=光譜型 */
+/* =====================================================================
+   恆星顏色:由 B-V 色指數換算,不是手挑的(2026-08-31)
+   B-V 來源:Hipparcos 主星表(ESA 1997),VizieR I/239/hip_main 的 B-V 欄,
+     以本檔已驗證的 ICRS 赤經赤緯做錐形搜尋、再用 V 星等核對身分
+     (高自行星如巴納德星在 Hipparcos 曆元 J1991.25 會偏 90",所以不能只看距離)。
+     ⚠️沃夫 359(V=13.5)與 TRAPPIST-1(V=18.8)太暗,不在 Hipparcos 裡,
+       查不到 B-V —— 這兩顆維持中性白,不從光譜型反推顏色。
+   換算鏈(每一步都有出處):
+     B-V → 有效溫度:Ballesteros 2012, EPL 97, 34008
+     溫度 → 光譜:普朗克黑體
+     光譜 → CIE 1931 XYZ:Wyman/Sloan/Shirley 2013 (JCGT 2(2)) 多瓣高斯近似
+       —— 與 CVRL 下載的真實 CIE 1931 1nm 表逐星比對,每個通道差 ≤1/255
+     XYZ → sRGB(D65)→ 夾負值 → 正規化到最亮通道
+   為什麼要正規化:輸出的是色相不是亮度。真實恆星顏色本來就很淡(紅矮星是淡橘不是血紅),
+   亮度差異由光暈大小表達,否則暗星會直接消失。驗算腳本:_qa/starcolor-20260831/
+===================================================================== */
+const CIE_LOBES={
+  x:[[1.056,599.8,37.9,31.0],[0.362,442.0,16.0,26.7],[-0.065,501.1,20.4,26.2]],
+  y:[[0.821,568.8,46.9,40.5],[0.286,530.9,16.3,31.1]],
+  z:[[1.217,437.0,11.8,36.0],[0.681,459.0,26.0,13.8]]
+};
+const _lobe=(l,x)=>{const t=(x-l[1])*(1/(x<l[1]?l[2]:l[3]));return l[0]*Math.exp(-0.5*t*t)};
+const bvToTeff=bv=>4600*(1/(0.92*bv+1.70)+1/(0.92*bv+0.62));
+function bvToColor(bv){
+  if(bv==null||!isFinite(bv))return 0xffffff;          // 沒資料 = 中性白,不猜
+  const T=bvToTeff(bv);
+  let X=0,Y=0,Z=0;
+  for(let lam=380;lam<=780;lam+=5){
+    const l=lam*1e-9;
+    // 普朗克(常數項省略:之後會正規化,只留形狀)
+    const P=1/(Math.pow(l,5)*(Math.exp(0.014387768775039337/(l*T))-1));
+    let xs=0,ys=0,zs=0;
+    for(const o of CIE_LOBES.x)xs+=_lobe(o,lam);
+    for(const o of CIE_LOBES.y)ys+=_lobe(o,lam);
+    for(const o of CIE_LOBES.z)zs+=_lobe(o,lam);
+    X+=P*xs;Y+=P*ys;Z+=P*zs;
+  }
+  let r= 3.2406*X-1.5372*Y-0.4986*Z,
+      g=-0.9689*X+1.8758*Y+0.0415*Z,
+      b= 0.0557*X-0.2040*Y+1.0570*Z;
+  r=Math.max(0,r);g=Math.max(0,g);b=Math.max(0,b);
+  const m=Math.max(r,g,b)||1;r/=m;g/=m;b/=m;
+  const gam=c=>c<=0.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-0.055;
+  const q=c=>Math.max(0,Math.min(255,Math.round(255*gam(c))));
+  return (q(r)<<16)|(q(g)<<8)|q(b);
+}
+window.__bvColor=bvToColor;window.__bvTeff=bvToTeff;
+
+/* 鄰近恆星(星際層)。dist=光年;pl=系外行星資料;spec=光譜型;bv=B-V 色指數(null=查無) */
 const STARS=[
- {id:'proxima',zh:'比鄰星',en:'PROXIMA CENTAURI',dist:4.24,distSrc:'api',spec:'M5.5V',color:0xff8a5a,
+ {id:'proxima',zh:'比鄰星',en:'PROXIMA CENTAURI',dist:4.24,distSrc:'api',spec:'M5.5V',bv:1.807,
   pl:[{n:'Proxima Cen b',rade:'',masse:'1.055',per:'11.18',eqt:'218',yr:'2016'},{n:'Proxima Cen d',rade:'',masse:'0.26',per:'5.12',eqt:'282',yr:'2025'}]},
- {id:'acena',zh:'半人馬座α A',en:'ALPHA CENTAURI A',dist:4.37,distSrc:'lit',spec:'G2V',color:0xfff2cc,pl:[]},
- {id:'acenb',zh:'半人馬座α B',en:'ALPHA CENTAURI B',dist:4.37,distSrc:'lit',spec:'K1V',color:0xffd9a0,pl:[]},
- {id:'barnard',zh:'巴納德星',en:"BARNARD'S STAR",dist:5.96,distSrc:'api',spec:'M4V',color:0xff9a6a,
+ {id:'acena',zh:'半人馬座α A',en:'ALPHA CENTAURI A',dist:4.37,distSrc:'lit',spec:'G2V',bv:0.710,pl:[]},
+ {id:'acenb',zh:'半人馬座α B',en:'ALPHA CENTAURI B',dist:4.37,distSrc:'lit',spec:'K1V',bv:0.900,pl:[]},
+ {id:'barnard',zh:'巴納德星',en:"BARNARD'S STAR",dist:5.96,distSrc:'api',spec:'M4V',bv:1.570,
   pl:[{n:'Barnard d',rade:'',masse:'0.263',per:'2.34',eqt:'483',yr:'2025'},{n:'Barnard b',rade:'',masse:'0.299',per:'3.15',eqt:'438',yr:'2024'},{n:'Barnard c',rade:'',masse:'0.335',per:'4.12',eqt:'400',yr:'2025'},{n:'Barnard e',rade:'',masse:'0.193',per:'6.74',eqt:'340',yr:'2025'}]},
- {id:'wolf359',zh:'沃夫 359',en:'WOLF 359',dist:7.9,distSrc:'lit',spec:'M6V',color:0xff7a4a,pl:[]},
- {id:'sirius',zh:'天狼星',en:'SIRIUS',dist:8.6,distSrc:'lit',spec:'A1V',color:0xcfe8ff,pl:[]},
- {id:'epseri',zh:'天苑四',en:'EPSILON ERIDANI',dist:10.4,distSrc:'api',spec:'K2V',color:0xffcf9a,
+ {id:'wolf359',zh:'沃夫 359',en:'WOLF 359',dist:7.9,distSrc:'lit',spec:'M6V',bv:null,pl:[]},
+ {id:'sirius',zh:'天狼星',en:'SIRIUS',dist:8.6,distSrc:'lit',spec:'A1V',bv:0.009,pl:[]},
+ {id:'epseri',zh:'天苑四',en:'EPSILON ERIDANI',dist:10.4,distSrc:'api',spec:'K2V',bv:0.881,
   pl:[{n:'eps Eri b',rade:'',masse:'318(約木星級)',per:'2680',eqt:'',yr:'2000'}]},
- {id:'gj887',zh:'GJ 887',en:'GJ 887 (LACAILLE 9352)',dist:10.7,distSrc:'api',spec:'M1V',color:0xffb98a,
+ {id:'gj887',zh:'GJ 887',en:'GJ 887 (LACAILLE 9352)',dist:10.7,distSrc:'api',spec:'M1V',bv:1.483,
   pl:[{n:'GJ 887 e',rade:'',masse:'1.46',per:'4.42',eqt:'544',yr:'2026'},{n:'GJ 887 b',rade:'',masse:'3.9',per:'9.26',eqt:'426',yr:'2020'},{n:'GJ 887 c',rade:'',masse:'6.5',per:'21.8',eqt:'320',yr:'2020'},{n:'GJ 887 d',rade:'',masse:'6.1',per:'50.8',eqt:'241',yr:'2026'}]},
- {id:'ross128',zh:'羅斯 128',en:'ROSS 128',dist:11.0,distSrc:'api',spec:'M4V',color:0xff9a6a,
+ {id:'ross128',zh:'羅斯 128',en:'ROSS 128',dist:11.0,distSrc:'api',spec:'M4V',bv:1.746,
   pl:[{n:'Ross 128 b',rade:'',masse:'1.4',per:'9.87',eqt:'301',yr:'2017'}]},
- {id:'taucet',zh:'天倉五',en:'TAU CETI',dist:11.8,distSrc:'api',spec:'G8V',color:0xffe9b9,
+ {id:'taucet',zh:'天倉五',en:'TAU CETI',dist:11.8,distSrc:'api',spec:'G8V',bv:0.727,
   pl:[{n:'tau Cet g',rade:'',masse:'1.75',per:'20.0',eqt:'',yr:'2017'},{n:'tau Cet h',rade:'',masse:'1.83',per:'49.4',eqt:'',yr:'2017'},{n:'tau Cet f',rade:'',masse:'3.93',per:'636',eqt:'',yr:'2017'}]},
- {id:'epsind',zh:'印第安座ε A',en:'EPSILON INDI A',dist:11.9,distSrc:'api',spec:'K5V',color:0xffcf9a,
+ {id:'epsind',zh:'印第安座ε A',en:'EPSILON INDI A',dist:11.9,distSrc:'api',spec:'K5V',bv:1.056,
   pl:[{n:'eps Ind A b',rade:'',masse:'2066(木星級)',per:'25,450',eqt:'',yr:'2019'}]},
- {id:'trappist1',zh:'TRAPPIST-1',en:'TRAPPIST-1',dist:40.7,distSrc:'lit',spec:'M8V',color:0xff6a4a,far:true,
+ {id:'trappist1',zh:'TRAPPIST-1',en:'TRAPPIST-1',dist:40.7,distSrc:'lit',spec:'M8V',bv:null,far:true,
   pl:[{n:'TRAPPIST-1 b',rade:'1.116',masse:'1.374',per:'1.51',eqt:'',yr:'2016'},{n:'TRAPPIST-1 c',rade:'1.097',masse:'1.308',per:'2.42',eqt:'',yr:'2016'},{n:'TRAPPIST-1 d',rade:'0.788',masse:'0.388',per:'4.05',eqt:'',yr:'2016'},{n:'TRAPPIST-1 e',rade:'0.920',masse:'0.692',per:'6.10',eqt:'',yr:'2017'},{n:'TRAPPIST-1 f',rade:'1.045',masse:'1.039',per:'9.21',eqt:'',yr:'2017'},{n:'TRAPPIST-1 g',rade:'1.129',masse:'1.321',per:'12.35',eqt:'',yr:'2017'},{n:'TRAPPIST-1 h',rade:'0.755',masse:'0.326',per:'18.77',eqt:'',yr:'2017'}]}
 ];
+/* 顏色由 B-V 算出來,填回 s.color —— 場景那邊的用法完全不變。
+   之後有人補上某顆星的 bv,顏色就自動跟著對,不用再手挑 hex(這是給貢獻者的介面) */
+STARS.forEach(s=>{s.color=bvToColor(s.bv);s.teff=s.bv==null?null:Math.round(bvToTeff(s.bv))});
+window.__starColors=()=>STARS.map(s=>({id:s.id,bv:s.bv,teff:s.teff,
+  hex:'0x'+s.color.toString(16).padStart(6,'0')}));
+
 /* =====================================================================
    真實方位資料(2026-08-31 實查)
    恆星/星系方位:SIMBAD TAP 查 ICRS 赤經/赤緯 + 視差(多數為 Gaia DR3),
@@ -1053,6 +1107,11 @@ const UI={
  imgCredit:['影像','Image'],
  raLbl:['赤經 RA','RA'],decLbl:['赤緯 Dec','Dec'],eclLbl:['黃經/黃緯','Ecl. lon/lat'],plxLbl:['視差','Parallax'],
  smaxLbl:['軌道半長軸','Semi-major axis'],
+ bvLbl:['B-V 色指數','B−V colour index'],
+ teffLbl:['估算表面溫度','Estimated surface temp.'],
+ bvNone:['查無(太暗,不在 Hipparcos 星表內)','not available — too faint for Hipparcos'],
+ bvSrc:[';顏色由 B-V 色指數換算:B-V 取自 Hipparcos 主星表(ESA 1997),溫度用 Ballesteros 2012 公式,再經普朗克黑體與 CIE 1931 色匹配函數轉 sRGB。顯示的是色相,亮度另由光暈表達;查不到 B-V 的星維持白色',
+   '. Colour is derived from the B−V index: B−V from the Hipparcos catalogue (ESA 1997), temperature via Ballesteros (2012), then a Planck spectrum through the CIE 1931 colour matching functions to sRGB. It shows hue, not brightness — brightness is carried by the glow. Stars with no published B−V are left white.'],
  phaseUnknown:['。軌道半長軸為 NASA Exoplanet Archive 實測值;此刻的軌道相位無法得知,圖上位置為任意相位',
                '. The semi-major axis is a measured value from the NASA Exoplanet Archive. The current orbital phase is unknown, so the position shown is arbitrary.'],
  noImage:['尚無足以顯示外觀的觀測影像','No observation resolves this object’s appearance yet'],
@@ -1548,10 +1607,13 @@ const veil=document.getElementById('veil');
       bodies.push({card:{zh:s.zh,en:s.en,
         tags:[1],
         feat:lz(()=>nPl?nPlFeat(nPl):T('noPlanets')),
-        src:lz(()=>srcT(SRC_STARPOS)+(s.far?T('trappistNote'):'')),
+        src:lz(()=>srcT(SRC_STARPOS)+(s.far?T('trappistNote'):'')+T('bvSrc')),
         rows:lz(()=>{
           const r=[['距離',(a?a.ly.toFixed(2):s.dist)+' 光年',1],['光譜型',s.spec,1],
                    ['已確認行星',nPl?nPl+' 顆':'0(尚未發現)',1]];
+          // 顏色是算出來的,就把算它的那兩個數字擺出來;查不到的照實說查不到
+          r.push([T('bvLbl'),s.bv==null?T('bvNone'):s.bv.toFixed(3),1]);
+          if(s.teff)r.push([T('teffLbl'),s.teff.toLocaleString('en-US')+' K',1]);
           if(a)r.push([T('plxLbl'),a.plx.toFixed(2)+' ± '+a.plxe+' mas',1],
                       [T('raLbl'),a.ra.toFixed(3)+'°',1],
                       [T('decLbl'),(a.dec>=0?'+':'')+a.dec.toFixed(3)+'°',1],

@@ -171,6 +171,9 @@ All figures are from NASA and are shown with their source on every card. Fields 
 - **Planets, moons, dwarf planets** — [NASA NSSDC Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
 - **Phobos and Deimos** — [NASA Science](https://science.nasa.gov/mars/moons/)
 - **Stars and exoplanets** — [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) (TAP API, default parameter set), queried 2026-08-29
+- **Star colours** — computed from each star's B−V colour index, not hand-picked. B−V comes from the [Hipparcos catalogue](https://cdsarc.cds.unistra.fr/viz-bin/cat/I/239) (ESA 1997), read from VizieR `I/239/hip_main` by cone search on the RA/Dec already verified in this repo, with the V magnitude used to confirm the identification (Barnard's Star sits 90″ from its J2000 position at the Hipparcos epoch, so distance alone is not enough). The chain is B−V → effective temperature ([Ballesteros 2012](https://doi.org/10.1209/0295-5075/97/34008), EPL 97 34008) → Planck spectrum → CIE 1931 XYZ → sRGB. The page uses the [Wyman, Sloan & Shirley (2013)](https://jcgt.org/published/0002/02/01/) analytic fit to the colour matching functions, which agrees with the real 1 nm CIE table to within 1/255 per channel on every star here.
+  Colour carries hue only — it is normalised so the brightest channel is 1, because a red dwarf at true luminance would be invisible. Brightness is carried by the glow instead.
+  **Wolf 359 (V = 13.5) and TRAPPIST-1 (V = 18.8) are too faint for Hipparcos and have no B−V here, so they are left white.** If you have a sourced B−V for either, adding `bv:` to its entry in `STARS` is all that is needed — the colour follows automatically. Working scripts and the verification output are in `_qa/starcolor-20260831/` (in the site repo).
 - English body names follow NASA naming (NSSDC and the NASA Exoplanet Archive); Chinese names follow common Traditional Chinese usage.
 
 NASA does not endorse this project.
