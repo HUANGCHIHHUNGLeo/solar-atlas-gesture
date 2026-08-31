@@ -89,6 +89,41 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 #calSkip:hover,#calSkip:active{color:#cfe9f5;border-color:rgba(159,184,196,.75)}
 #calBox.done #calTitle{color:#ffb347;text-shadow:0 0 12px rgba(255,179,71,.6)}
 
+/* ===== 手勢教學(2026-08-31) =====
+   第一次開鏡頭時播一次:用跟鏡頭骨架同一套 21 關節線條畫出每個手勢,示範它在畫面上做什麼。
+   只用 2D canvas(240x240 @dpr),不碰 WebGL,對 GPU 幾乎零負擔。 */
+#tutBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;display:none;
+  width:min(92vw,560px);padding:20px 20px 16px;
+  background:rgba(2,10,18,.92);border:1px solid rgba(0,217,255,.45);border-radius:5px;
+  box-shadow:0 0 40px rgba(0,217,255,.25);backdrop-filter:blur(3px)}
+#tutBox.on{display:block}
+#tutHead{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;
+  color:rgba(127,220,255,.6);text-align:center;margin-bottom:14px}
+#tutBody{display:flex;align-items:center;gap:18px}
+#tutCv{width:200px;height:200px;flex:0 0 200px;border:1px solid rgba(0,217,255,.18);border-radius:4px;
+  background:radial-gradient(circle at 50% 45%,rgba(0,217,255,.06),rgba(0,0,0,0) 70%)}
+#tutText{flex:1;min-width:0}
+#tutName{font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:2px;color:#ffb347;
+  text-shadow:0 0 12px rgba(255,179,71,.5);line-height:1.6}
+#tutDesc{font-size:12px;color:#cfe9f5;line-height:1.85;margin-top:10px}
+#tutFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+#tutDots{display:flex;gap:7px}
+#tutDots i{width:22px;height:3px;border-radius:2px;background:rgba(0,217,255,.18);transition:background .25s,box-shadow .25s}
+#tutDots i.on{background:#ffb347;box-shadow:0 0 10px rgba(255,179,71,.85)}
+#tutBtns{display:flex;gap:8px}
+#tutBox button{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;
+  background:none;border:1px solid rgba(159,184,196,.4);border-radius:3px;padding:6px 12px;cursor:pointer;
+  color:rgba(159,184,196,.85)}
+#tutBox button:hover,#tutBox button:active{color:#cfe9f5;border-color:rgba(159,184,196,.75)}
+#tutNext{color:#7fdcff !important;border-color:rgba(0,217,255,.5) !important}
+#tutNext:hover,#tutNext:active{color:#fff !important;border-color:#00d9ff !important}
+@media (max-width:640px){
+  #tutBody{flex-direction:column;gap:12px}
+  #tutCv{width:150px;height:150px;flex:0 0 150px}
+  #tutText{text-align:center}
+  #tutDesc{font-size:11px;line-height:1.75}
+}
+
 /* 語言切換 */
 #langBtn{position:absolute;left:12px;top:calc(64px + env(safe-area-inset-top));z-index:6;
   font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:#7fdcff;
@@ -96,6 +131,13 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   padding:6px 10px;cursor:pointer}
 #langBtn:active,#langBtn:hover{background:rgba(0,217,255,.2);color:#fff}
 @media (max-width:640px){#langBtn{left:8px;font-size:9px;padding:5px 8px}}
+/* 教學重播:放在語言鈕下面,不進 #airBtns —— 手機版按鈕欄已經 9 顆,再加會擠出畫面 */
+#tutBtn{position:absolute;left:12px;top:calc(100px + env(safe-area-inset-top));z-index:6;display:none;
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:#7fdcff;
+  background:rgba(0,217,255,.05);border:1px solid rgba(0,217,255,.4);border-radius:3px;
+  padding:6px 10px;cursor:pointer}
+#tutBtn:active,#tutBtn:hover{background:rgba(0,217,255,.2);color:#fff}
+@media (max-width:640px){#tutBtn{left:8px;font-size:9px;padding:5px 8px;top:calc(96px + env(safe-area-inset-top))}}
 
 /* 資料卡(左側) */
 #pcard{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:4;width:232px;max-width:62vw;
@@ -179,6 +221,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 <div id="veil"></div>
 <div id="scaleTag">SOLAR SYSTEM</div>
 <button id="langBtn" type="button">EN</button>
+<button id="tutBtn" type="button">手勢教學</button>
 
 <button id="startBtn" type="button">◈ 啟用鏡頭</button>
 <button id="demoBtn" type="button">▷ 不開鏡頭,看導覽</button>
@@ -226,6 +269,24 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <div id="calStep">捏合 3 次:0/3</div>
   <div id="calBar"><i></i><i></i><i></i></div>
   <button id="calSkip" type="button">跳過</button>
+</div>
+
+<div id="tutBox">
+  <div id="tutHead">HOW TO CONTROL IT</div>
+  <div id="tutBody">
+    <canvas id="tutCv" width="200" height="200"></canvas>
+    <div id="tutText">
+      <div id="tutName">--</div>
+      <div id="tutDesc">--</div>
+    </div>
+  </div>
+  <div id="tutFoot">
+    <div id="tutDots"><i></i><i></i><i></i><i></i></div>
+    <div id="tutBtns">
+      <button id="tutSkip" type="button">跳過</button>
+      <button id="tutNext" type="button">下一個</button>
+    </div>
+  </div>
 </div>
 
 <div class="tstamp" id="tstamp">行星位置對應 —</div>
@@ -940,6 +1001,22 @@ const UI={
  calSkip:['跳過','Skip'],
  calDone:['已依你的手調整','Tuned to your hand'],
  calHold:['把手放進畫面','Hold your hand in frame'],
+ /* 手勢教學:文字必須對應實際實作的手勢(pointish / grabbing / palmTracking / fisted),不教不存在的動作 */
+ tutHead:['怎麼用手操作','HOW TO CONTROL IT'],
+ tutSkip:['跳過','Skip'],tutNext:['下一個','Next'],tutDone:['開始','Start'],
+ tutReplay:['手勢教學','HOW TO'],
+ tutPointN:['指向 · 選天體','POINT · pick a body'],
+ tutPointD:['伸出食指、其他手指收起,畫面上會出現準星。把準星停在天體上約半秒就會鎖定、飛過去並打開資料卡;停在右側按鈕上同樣可以隔空按下。',
+   'Extend your index finger and curl the rest — a crosshair appears. Hold it over a body for about half a second to lock on, fly there and open its data card. Hold it over a button on the right to press that button in mid-air.'],
+ tutPinchN:['捏合 · 轉視角與縮放','PINCH · rotate and zoom'],
+ tutPinchD:['拇指與食指捏在一起就抓住了整個場景:移動手=轉視角;捏著不放、手指再開合一點=縮放。縮到最小會換到更大的尺度層,放到最大會鑽進下一層。',
+   'Bring thumb and index together to grab the whole scene: move your hand to rotate it; while still holding, open and close your fingers slightly to zoom. Zoom all the way out to step up a scale layer, all the way in to drop into the next one.'],
+ tutPalmN:['張開手掌撥動 · 甩轉','OPEN PALM SWIPE · fling'],
+ tutPalmD:['五指張開、橫向掃過畫面,像撥地球儀一樣把場景甩著轉,放手後會自己慢慢停下。手掌只張一半不算,所以想休息時把手放鬆就好。',
+   'Spread all five fingers and sweep sideways to fling the scene spinning like a globe; it coasts to a stop on its own. A half-open hand does not count, so just relax your hand when you want it to stop.'],
+ tutFistN:['握拳 · 停下','FIST · stop'],
+ tutFistD:['握拳就是「什麼都不做」:立刻放開抓住的場景、收起準星。手勢被誤判、或想讓畫面停住的時候,握拳最快。',
+   'A fist means do nothing: it instantly releases whatever you were holding and hides the crosshair. It is the quickest way out if a gesture was misread or you just want the view to hold still.'],
  tagSolar:['SOLAR SYSTEM','SOLAR SYSTEM'],
  tagStellar:['NEARBY STARS · 星際(真實方位)','NEARBY STARS (TRUE SKY DIRECTIONS)'],
  tagExo:['EXOPLANET SYSTEM','EXOPLANET SYSTEM'],
@@ -2363,6 +2440,7 @@ function applyLangStatic(){
   const ts0=document.getElementById('tstamp');if(ts0)ts0.textContent=stampTxt();
   document.getElementById('calSkip').textContent=T('calSkip');
   if(window.__calRelang)window.__calRelang();   // 校正面板開著時換語言,提示文字跟著換
+  if(window.__tutRelang)window.__tutRelang();   // 手勢教學同理
 }
 function setLang(l){
   LANG=l;
@@ -2560,6 +2638,222 @@ calSkip.addEventListener('click',skipCal);
 window.__startCal=startCal;
 window.__gtest.startCal=startCal;window.__gtest.finishCal=finishCal;
 
+/* =====================================================================
+   手勢教學動畫(2026-08-31,Leo 核准的競品改進第 1 項)
+   為什麼要做:這個專案開源的目的是讓大家一起完善手勢層,新使用者第一次進來要先看得懂
+   有哪些手勢、各自做什麼,否則只會亂揮然後關掉。
+   做法:用跟鏡頭骨架完全同一套 21 關節 + BONES 連線畫一隻線條手,對每個「真的有實作的」
+   手勢播一段循環動畫(指向/捏合/開掌撥動/握拳)。教的四個手勢一一對應 frame() 裡的
+   pointish / grabbing / palmTracking / fisted 四條分支,沒有教任何不存在的手勢。
+   手形怎麼生成:每根手指是一條二次貝茲曲線,從 MCP 出發、控制點沿伸直方向外凸,終點是
+   「伸直指尖」與「掌心」之間依 curl(0=伸直 1=完全捲起)插值出來的位置,再在固定的 t 取
+   PIP/DIP/TIP 三個關節。這樣任何 curl 值都能連續插值,姿勢之間可以平滑補間,不用手刻關節。
+   成本:200x200 的 2D canvas,只在教學開著時跑 rAF,關掉即停 —— 不碰 WebGL,不增加 GPU 負擔。
+===================================================================== */
+const tutBox=document.getElementById('tutBox'),tutCv=document.getElementById('tutCv'),
+      tutNameEl=document.getElementById('tutName'),tutDescEl=document.getElementById('tutDesc'),
+      tutDots=document.getElementById('tutDots'),tutSkipBtn=document.getElementById('tutSkip'),
+      tutNextBtn=document.getElementById('tutNext'),tutHeadEl=document.getElementById('tutHead'),
+      tutBtn=document.getElementById('tutBtn');
+const TUT_KEY='solarAtlasTutorial';
+/* 手部骨架幾何(單位座標,手腕在下、指尖朝上;之後整體縮放平移到畫布) */
+const HGEO={
+  wrist:[0.05,0.70],
+  palm:[0.02,0.34],                       // curl=1 時指尖收到的高度
+  f:[ // [mcp, 伸直方向(度), 長度]  順序 = MediaPipe 的 thumb/index/middle/ring/pinky
+    {m:[-0.33,0.44],a:-158,l:0.46},
+    {m:[-0.30,0.06],a: -95,l:0.60},
+    {m:[-0.04,0.00],a: -90,l:0.66},
+    {m:[ 0.21,0.04],a: -85,l:0.60},
+    {m:[ 0.43,0.14],a: -76,l:0.48}
+  ],
+  t:[0.42,0.74,1.0]                       // PIP / DIP / TIP 在曲線上的取樣位置
+};
+const q2=(p0,p1,p2,t)=>{const u=1-t;return [u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0], u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]]};
+/* curls:[thumb,index,middle,ring,pinky];thumbTo 給定時拇指指尖直接瞄準該點(捏合用)。
+   捲曲終點保留各指自己的橫向位置(不是全部收到同一點),否則握拳會變成一顆星星 */
+function handPose(curls,thumbTo){
+  const pts=[HGEO.wrist.slice()];
+  for(let i=0;i<5;i++){
+    const g=HGEO.f[i], c=Math.max(0,Math.min(1,curls[i]));
+    const rad=g.a*Math.PI/180;
+    const ext=[g.m[0]+Math.cos(rad)*g.l, g.m[1]+Math.sin(rad)*g.l];
+    const home=(i===0)?[HGEO.f[1].m[0]+0.08,HGEO.f[1].m[1]+0.12]
+                      :[g.m[0]*0.58+HGEO.palm[0]*0.42, HGEO.palm[1]];
+    let tip=[ext[0]+(home[0]-ext[0])*c, ext[1]+(home[1]-ext[1])*c];
+    if(i===0&&thumbTo)tip=thumbTo.slice();
+    const cl=g.l*(0.58-0.26*c);            // 捲得越深,外凸的控制點越短(不然指節會拱成一個大圈)
+    let ctrl=[g.m[0]+Math.cos(rad)*cl, g.m[1]+Math.sin(rad)*cl];
+    if(i===0&&thumbTo)ctrl=[ctrl[0]*0.78+tip[0]*0.22, ctrl[1]*0.78+tip[1]*0.22];
+    pts.push(g.m.slice());
+    for(const t of HGEO.t)pts.push(q2(g.m,ctrl,tip,t));
+  }
+  return pts;                              // wrist + 5*(mcp+3) = 21 點,順序與 MediaPipe 一致
+}
+const lerpPose=(A,B,t)=>A.map((p,i)=>[p[0]+(B[i][0]-p[0])*t,p[1]+(B[i][1]-p[1])*t]);
+const POSE={
+  open:  handPose([0.05,0.00,0.00,0.00,0.02]),
+  point: handPose([0.55,0.00,0.92,0.95,0.95]),
+  fist:  handPose([0.72,0.98,1.00,1.00,1.00])
+};
+/* 捏合:食指幾乎伸直,拇指指尖瞄準食指指尖 —— 兩指真的相碰,gap 拉開就是「捏著再張開」 */
+function pinchPose(gap){                   // gap 0 = 兩指尖相碰, 1 = 張到最開
+  const curls=[0,0.18,0.72,0.78,0.80];
+  const itip=handPose(curls)[8];
+  const g=HGEO.f[0], rad=g.a*Math.PI/180;
+  const rest=[g.m[0]+Math.cos(rad)*g.l, g.m[1]+Math.sin(rad)*g.l];
+  return handPose(curls,[itip[0]+(rest[0]-itip[0])*gap*0.55, itip[1]+(rest[1]-itip[1])*gap*0.55]);
+}
+POSE.pinch=pinchPose(0);POSE.pinchOpen=pinchPose(1);
+
+const tctx=tutCv.getContext('2d');
+let tutStep=0,tutRAF=0,tutT0=0,tutOn=false;
+let tutAfter=null;   // 教學關閉後要接著跑的事(開場流程用它接上校正)
+/* 不自動跳頁:每一步的動畫是循環的,使用者看懂了自己按「下一個」。自動跳會在人還在讀的時候換掉 */
+const TUT_STEPS=[
+  {n:'tutPointN',d:'tutPointD'},
+  {n:'tutPinchN',d:'tutPinchD'},
+  {n:'tutPalmN', d:'tutPalmD'},
+  {n:'tutFistN', d:'tutFistD'}
+];
+function tutSize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const r=tutCv.getBoundingClientRect();
+  const w=Math.max(80,Math.round(r.width)),h=Math.max(80,Math.round(r.height));
+  if(tutCv.width!==Math.round(w*dpr)){tutCv.width=Math.round(w*dpr);tutCv.height=Math.round(h*dpr)}
+  return {w,h,dpr};
+}
+/* 畫一隻手:pose=21 點單位座標;ox/oy 平移(單位座標);rot 弧度;顏色沿用鏡頭骨架(青骨橘節) */
+function drawHand(pose,ox,oy,rot,S,cx,cy,dim){
+  const cs=Math.cos(rot),sn=Math.sin(rot);
+  const P=pose.map(p=>{
+    const x=p[0]+ox,y=p[1]-0.08+oy;                 // -0.08 = 把手的垂直重心移到原點
+    return [cx+(x*cs-y*sn)*S, cy+(x*sn+y*cs)*S];
+  });
+  tctx.lineCap='round';tctx.lineJoin='round';
+  tctx.strokeStyle=dim?'rgba(0,217,255,.35)':'rgba(0,217,255,.92)';
+  tctx.lineWidth=Math.max(1.6,S*0.030);
+  tctx.beginPath();
+  for(const b of BONES){tctx.moveTo(P[b[0]][0],P[b[0]][1]);tctx.lineTo(P[b[1]][0],P[b[1]][1])}
+  tctx.stroke();
+  tctx.fillStyle=dim?'rgba(255,179,71,.4)':'#ffb347';
+  for(const p of P){tctx.beginPath();tctx.arc(p[0],p[1],Math.max(1.5,S*0.020),0,7);tctx.fill()}
+  return P;
+}
+const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const tri=t=>1-Math.abs(((t%1)*2)-1);            // 0→1→0 的來回
+function tutDraw(ms){
+  const {w,h,dpr}=tutSize();
+  tctx.setTransform(dpr,0,0,dpr,0,0);
+  tctx.clearRect(0,0,w,h);
+  const S=Math.min(w,h)*0.52, cx=w/2, cy=h*0.52;
+  const t=(ms-tutT0)/1000;
+  if(tutStep===0){
+    /* 指向:準星沿弧線移到目標星球 → dwell 進度環填滿 → 鎖定(琥珀準星 + 星球亮起) */
+    const cyc=4.2, ph=(t%cyc)/cyc;
+    const travel=Math.min(1,ph/0.42), dwell=Math.max(0,Math.min(1,(ph-0.46)/0.24)), locked=ph>0.72;
+    const ox=-0.62+ease(travel)*0.52, oy=0.34-ease(travel)*0.30;
+    // 目標天體
+    const bx=cx+S*0.46, by=cy-S*0.44;
+    tctx.beginPath();tctx.arc(bx,by,S*0.115,0,7);
+    tctx.fillStyle=locked?'rgba(255,179,71,.55)':'rgba(127,220,255,.28)';tctx.fill();
+    tctx.strokeStyle=locked?'rgba(255,179,71,.95)':'rgba(127,220,255,.6)';tctx.lineWidth=1.4;tctx.stroke();
+    const P=drawHand(POSE.point,ox,oy,0.06,S,cx,cy);
+    // 準星畫在食指尖(P[8])
+    const fx=P[8][0],fy=P[8][1];
+    tctx.strokeStyle=locked?'#ffb347':'rgba(127,220,255,.9)';tctx.lineWidth=1.4;
+    tctx.beginPath();tctx.arc(fx,fy,S*0.075,0,7);tctx.stroke();
+    if(dwell>0&&!locked){
+      tctx.strokeStyle='#ffb347';tctx.lineWidth=2.6;
+      tctx.beginPath();tctx.arc(fx,fy,S*0.075,-Math.PI/2,-Math.PI/2+dwell*Math.PI*2);tctx.stroke();
+    }
+    if(locked){tctx.beginPath();tctx.moveTo(fx-S*0.11,fy);tctx.lineTo(fx-S*0.05,fy);
+      tctx.moveTo(fx+S*0.05,fy);tctx.lineTo(fx+S*0.11,fy);tctx.stroke()}
+  }else if(tutStep===1){
+    /* 捏合:前半段「捏住+橫移=轉」,後半段「捏住不放+手指開合=縮放」 */
+    const cyc=5.6, ph=(t%cyc)/cyc;
+    let pose,ox=0,rot=0,ringR=0.30,note=0;
+    if(ph<0.14){pose=lerpPose(POSE.open,POSE.pinch,ease(ph/0.14))}
+    else if(ph<0.50){const k=(ph-0.14)/0.36;pose=POSE.pinch;ox=Math.sin(k*Math.PI*2)*0.34;note=1}
+    else if(ph<0.88){const k=(ph-0.50)/0.38;const s=tri(k*1.5);
+      pose=lerpPose(POSE.pinch,POSE.pinchOpen,s);ringR=0.26+s*0.22;note=2}
+    else{pose=lerpPose(POSE.pinch,POSE.open,ease((ph-0.88)/0.12))}
+    // 被抓住的場景:一圈軌道環,轉角跟著手的橫移、半徑跟著手指開合
+    tctx.strokeStyle='rgba(127,220,255,.4)';tctx.lineWidth=1.3;
+    tctx.save();tctx.translate(cx,cy-S*0.46);tctx.rotate(ox*1.6);tctx.scale(1,0.34);
+    tctx.beginPath();tctx.arc(0,0,S*ringR,0,7);tctx.stroke();tctx.restore();
+    tctx.beginPath();tctx.arc(cx,cy-S*0.46,S*0.075,0,7);
+    tctx.fillStyle='rgba(255,179,71,.5)';tctx.fill();
+    drawHand(pose,ox,0.34,0,S,cx,cy);
+    tctx.fillStyle='rgba(127,220,255,.75)';tctx.font='9px "Share Tech Mono",monospace';
+    tctx.textAlign='left';
+    tctx.fillText(note===1?'ROTATE':note===2?'ZOOM':'',8,14);
+  }else if(tutStep===2){
+    /* 開掌撥動:張開的手橫掃,掃過後場景帶著動量繼續轉(尾跡表示) */
+    const cyc=3.0, ph=(t%cyc)/cyc;
+    const sw=ph<0.55?ease(ph/0.55):1;
+    const ox=-0.55+sw*1.10, fade=ph<0.55?1:Math.max(0,1-(ph-0.55)/0.45);
+    tctx.save();tctx.translate(cx,cy-S*0.46);tctx.rotate(sw*1.9);tctx.scale(1,0.34);
+    tctx.strokeStyle='rgba(127,220,255,.4)';tctx.lineWidth=1.3;
+    tctx.beginPath();tctx.arc(0,0,S*0.30,0,7);tctx.stroke();
+    tctx.restore();
+    tctx.beginPath();tctx.arc(cx,cy-S*0.46,S*0.075,0,7);tctx.fillStyle='rgba(255,179,71,.5)';tctx.fill();
+    if(fade>0){ // 動量尾跡
+      tctx.strokeStyle='rgba(255,179,71,'+(0.5*fade).toFixed(3)+')';tctx.lineWidth=2;
+      for(let i=1;i<=3;i++){
+        const a=-0.16*i;
+        tctx.beginPath();tctx.moveTo(cx+(ox+a)*S,cy-S*0.46);tctx.lineTo(cx+(ox+a-0.10)*S,cy-S*0.46);tctx.stroke();
+      }
+    }
+    drawHand(POSE.open,ox,0.36,0,S,cx,cy);
+  }else{
+    /* 握拳:張開 → 握起,場景的轉動立刻停住 */
+    const cyc=2.8, ph=(t%cyc)/cyc;
+    const k=ph<0.30?ease(ph/0.30):(ph<0.80?1:1-ease((ph-0.80)/0.20));
+    const pose=lerpPose(POSE.open,POSE.fist,k);
+    tctx.save();tctx.translate(cx,cy-S*0.46);tctx.rotate(0.6*(1-k));tctx.scale(1,0.34);
+    tctx.strokeStyle='rgba(127,220,255,'+(0.4-0.18*k).toFixed(3)+')';tctx.lineWidth=1.3;
+    tctx.beginPath();tctx.arc(0,0,S*0.30,0,7);tctx.stroke();tctx.restore();
+    tctx.beginPath();tctx.arc(cx,cy-S*0.46,S*0.075,0,7);tctx.fillStyle='rgba(255,179,71,.5)';tctx.fill();
+    drawHand(pose,0,0.34,0,S,cx,cy);
+    if(k>0.85){tctx.fillStyle='rgba(255,179,71,.85)';tctx.font='9px "Share Tech Mono",monospace';
+      tctx.textAlign='left';tctx.fillText('STOP',8,14)}
+  }
+  tutRAF=requestAnimationFrame(tutDraw);
+}
+function tutRender(){
+  const s=TUT_STEPS[tutStep];
+  tutHeadEl.textContent=T('tutHead');
+  tutNameEl.textContent=T(s.n);tutDescEl.textContent=T(s.d);
+  tutSkipBtn.textContent=T('tutSkip');
+  tutNextBtn.textContent=tutStep===TUT_STEPS.length-1?T('tutDone'):T('tutNext');
+  [...tutDots.children].forEach((el,i)=>el.classList.toggle('on',i===tutStep));
+  tutBtn.textContent=T('tutReplay');
+}
+function tutOpen(){
+  if(tutOn)return;
+  tutOn=true;tutStep=0;tutT0=performance.now();
+  tutBox.classList.add('on');tutRender();
+  cancelAnimationFrame(tutRAF);tutRAF=requestAnimationFrame(tutDraw);
+}
+function tutClose(){
+  tutOn=false;tutBox.classList.remove('on');
+  cancelAnimationFrame(tutRAF);tutRAF=0;
+  try{localStorage.setItem(TUT_KEY,'1')}catch(e){}
+  if(typeof tutAfter==='function'){const f=tutAfter;tutAfter=null;f()}
+}
+function tutAdvance(){
+  if(tutStep>=TUT_STEPS.length-1){tutClose();return}
+  tutStep++;tutT0=performance.now();tutRender();
+}
+tutNextBtn.addEventListener('click',tutAdvance);
+tutSkipBtn.addEventListener('click',tutClose);
+tutBtn.addEventListener('click',()=>{if(tutOn)tutClose();else tutOpen()});
+window.__tut={open:tutOpen,close:tutClose,next:tutAdvance,
+  step:()=>tutStep,on:()=>tutOn,KEY:TUT_KEY,steps:TUT_STEPS.length,
+  seen:()=>{try{return localStorage.getItem(TUT_KEY)==='1'}catch(e){return false}}};
+window.__tutRelang=()=>{if(tutOn)tutRender();else tutBtn.textContent=T('tutReplay')};
+
 btn.addEventListener('click',async()=>{
   btn.disabled=true;
   try{
@@ -2588,10 +2882,15 @@ btn.addEventListener('click',async()=>{
       camToggle.classList.toggle('lift',show);
     });
     recalBtn.style.display='';
+    tutBtn.style.display='';tutBtn.textContent=T('tutReplay');
     runLoop(landmarker);
     // 沒校正過(也沒按過跳過)的人:進來先做一次,之後靠「重新校正」自己重跑
     let hasCal=false;try{hasCal=!!localStorage.getItem(CAL_KEY)}catch(e){}
-    if(!hasCal)startCal();
+    /* 第一次的人:先看教學(知道有哪些手勢)→ 再校正(量他的捏合)。
+       順序不能反 —— 校正就是叫人捏合三次,沒看過教學的人根本不知道自己在做什麼。 */
+    let seenTut=false;try{seenTut=localStorage.getItem(TUT_KEY)==='1'}catch(e){}
+    if(!seenTut){tutAfter=()=>{if(!hasCal)startCal()};tutOpen()}
+    else if(!hasCal)startCal();
   }catch(err){
     btn.disabled=false;
     console.error(err);
