@@ -17,6 +17,10 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 .core{position:absolute;inset:0;z-index:1}
 #glCanvas{width:100%;height:100%;display:block}
 #veil{position:absolute;inset:0;z-index:2;background:#010509;opacity:0;pointer-events:none;transition:opacity .24s}
+#switchCue{position:absolute;left:8%;right:8%;top:22%;z-index:4;text-align:center;pointer-events:none;opacity:0;will-change:transform,opacity}
+#switchName{display:block;font-size:clamp(30px,6vw,68px);font-weight:600;line-height:1.15;letter-spacing:.06em;text-shadow:0 2px 24px #010509;overflow-wrap:anywhere}
+#switchDirection{display:block;margin-bottom:9px;font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:3px;color:#ffb347}
+#switchEdge{position:absolute;top:15%;bottom:15%;width:8px;z-index:4;background:#7fdcff;box-shadow:0 0 40px 12px rgba(0,217,255,.35);pointer-events:none;opacity:0;will-change:transform,opacity}
 #scaleTag{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3;font-family:'Share Tech Mono',monospace;
   font-size:9.5px;letter-spacing:3px;color:#ffb347;text-shadow:0 0 8px rgba(255,179,71,.6);pointer-events:none;text-align:right}
 
@@ -256,7 +260,7 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
 
 <div class="hud-title">
   <h1 class="en">SOLAR ATLAS // NASA DATA</h1>
-  <div class="zh">捏合=縮放(縮到底跨尺度) · 開掌撥動=轉視角 · 指/點天體=飛過去讀資料</div>
+  <div class="zh">捏合=縮放 · 開掌慢移=轉視角 · 快撥 / ← →=切天體 · 指/點=讀資料</div>
 </div>
 
 <div class="core"><canvas id="glCanvas"></canvas></div>
@@ -271,6 +275,8 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   <circle class="cdot" cx="38" cy="38" r="2.2"></circle>
 </svg></div>
 <div id="veil"></div>
+<div id="switchCue" role="status" aria-live="polite" aria-atomic="true"><span id="switchDirection"></span><strong id="switchName"></strong></div>
+<div id="switchEdge" aria-hidden="true"></div>
 <div id="scaleTag">SOLAR SYSTEM</div>
 <button id="langBtn" type="button">EN</button>
 <button id="tutBtn" type="button">手勢教學</button>
@@ -1106,8 +1112,8 @@ SRC_EN[SRC_COSMIC]='Distances and sizes come from the papers cited on each struc
 const srcT=v=>LANG==='en'?(SRC_EN[v]||v):v;
 /* 介面字串 */
 const UI={
- hint:['捏合=縮放(縮到底跨尺度) · 開掌撥動=轉視角 · 指/點天體=飛過去讀資料',
-       'PINCH = zoom (zoom out fully to change scale) · OPEN PALM SWIPE = rotate · POINT / TAP a body = fly there and read its data'],
+ hint:['捏合=縮放 · 開掌慢移=轉視角 · 快撥 / ← →=切天體 · 指/點=讀資料',
+       'PINCH = zoom · SLOW PALM = rotate · SWIPE / ← → = switch body · POINT / TAP = read data'],
  start:['◈ 啟用鏡頭','◈ ENABLE CAMERA'],
  watch:['▷ 不開鏡頭,看導覽','▷ WATCH THE TOUR'],
  watching:['■ 停止導覽','■ STOP TOUR'],
@@ -1133,9 +1139,11 @@ const UI={
  tutPinchN:['捏合 · 轉視角與縮放','PINCH · rotate and zoom'],
  tutPinchD:['拇指與食指捏在一起就抓住了整個場景:移動手=轉視角;捏著不放、手指再開合一點=縮放。縮到最小會換到更大的尺度層,放到最大會鑽進下一層。',
    'Bring thumb and index together to grab the whole scene: move your hand to rotate it; while still holding, open and close your fingers slightly to zoom. Zoom all the way out to step up a scale layer, all the way in to drop into the next one.'],
- tutPalmN:['張開手掌撥動 · 甩轉','OPEN PALM SWIPE · fling'],
- tutPalmD:['五指張開、橫向掃過畫面,像撥地球儀一樣把場景甩著轉,放手後會自己慢慢停下。手掌只張一半不算,所以想休息時把手放鬆就好。',
-   'Spread all five fingers and sweep sideways to fling the scene spinning like a globe; it coasts to a stop on its own. A half-open hand does not count, so just relax your hand when you want it to stop.'],
+ switchNext:['← 下一個天體','← NEXT BODY'],switchPrev:['上一個天體 →','PREVIOUS BODY →'],
+ palmSlow:['慢移 · 跟手轉動','SLOW · ROTATE'],
+ tutPalmN:['開掌 · 慢移轉動、快撥切換','OPEN PALM · rotate or switch'],
+ tutPalmD:['五指張開慢慢移動,畫面跟著手轉,放手後慣性減速。快速向左撥切下一個天體,向右撥切上一個;每撥一次只換一顆,停一下再撥。也可用鍵盤左右鍵或觸控、滑鼠快滑。',
+   'Open your palm and move slowly to rotate; release to coast. Swipe left for the next body, right for the previous one. Each sweep switches once; pause before swiping again. Arrow keys and fast touch or mouse swipes work too.'],
  tutFistN:['握拳 · 停下','FIST · stop'],
  tutFistD:['握拳就是「什麼都不做」:立刻放開抓住的場景、收起準星。手勢被誤判、或想讓畫面停住的時候,握拳最快。',
    'A fist means do nothing: it instantly releases whatever you were holding and hides the crosshair. It is the quickest way out if a gesture was misread or you just want the view to hold still.'],
@@ -1291,6 +1299,7 @@ function stampTxt(){
 let spinX=0.42,spinY=0,velX=0,velY=0.05,dragging=false;
 let sphereScale=1,scaleVel=0;
 let hoverGlow=false,pulseAt=0;
+let palmCoasting=false;
 const BASE_VY=0.05,DAMP=0.8,SCALE_SPRING_OMEGA=12;
 const BASE_TILT=0.42,TILT_MIN=-0.2,TILT_MAX=1.25;
 let hoverIdx=-1,selIdx=-1;
@@ -2358,6 +2367,69 @@ const veil=document.getElementById('veil');
     return Math.max(0.4,targetPx*wpp/unitR);
   }
   window.__focusZoomFor=focusZoomFor;
+  /* 所有離散切換共用:有終點的 420ms 飛行 + 名稱/方向提示。 */
+  const SWITCH_MS=420,SWITCH_COOL_MS=650;
+  const switchCue=document.getElementById('switchCue'),switchName=document.getElementById('switchName'),
+        switchDirection=document.getElementById('switchDirection'),switchEdge=document.getElementById('switchEdge');
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let bodyFlight=null,switchUntil=0,switchCount=0,cueBody=null,cueDir=1,cueAnimations=[];
+  function renderSwitchCue(){
+    if(!cueBody)return;
+    switchName.textContent=LANG==='en'?cueBody.card.en:cueBody.card.zh;
+    switchDirection.textContent=T(cueDir>0?'switchNext':'switchPrev');
+  }
+  window.__switchRelang=renderSwitchCue;
+  function cancelBodyFlight(){
+    if(bodyFlight){
+      if(bodyFlight.group===sysGroup&&bodyFlight.bi===focusBi)focusZoom=rig.scale.x;
+      sphereScale=rig.scale.x;scaleVel=0;bodyFlight=null;
+    }
+    cueAnimations.forEach(a=>a.cancel());cueAnimations=[];
+  }
+  window.__cancelSwitch=cancelBodyFlight;
+  function flyToBody(bi,direction=1,source='input'){
+    const b=BODIES[bi];if(!b||!sysGroup)return false;
+    const fit=focusZoomFor(bi);if(!(fit>0))return false;
+    const z=source==='tour'?Math.min(3,fit):fit; // 保留電影導覽原有縮放範圍,避免提前觸發 LOD
+    if(source!=='tour'&&cineStop)cineStop();
+    stopTour();cancelBodyFlight();clearPan();
+    selIdx=focusBi=bi;hoverIdx=-1;focusZoom=sphereScale=z;scaleVel=0;
+    velX=velY=0;palmCoasting=false;pulseAt=performance.now();
+    bodyFlight={group:sysGroup,bi,start:pulseAt,fromScale:rig.scale.x,toScale:z,
+      fromPosition:sysGroup.position.clone().multiplyScalar(rig.scale.x)};
+    cueBody=b;cueDir=direction;renderSwitchCue();
+    const offset=direction>0?48:-48;
+    cueAnimations.push(switchCue.animate([
+      {opacity:0,transform:'translateX('+(reducedMotion.matches?0:offset)+'px)',offset:0,easing:'cubic-bezier(.16,1,.3,1)'},
+      {opacity:1,transform:'translateX(0)',offset:.22},
+      {opacity:1,transform:'translateX(0)',offset:.72},
+      {opacity:0,transform:'translateX(0)',offset:1}
+    ],{duration:1100}));
+    switchEdge.style.left=direction>0?'0':'auto';switchEdge.style.right=direction>0?'auto':'0';
+    cueAnimations.push(switchEdge.animate([
+      {opacity:0,transform:'scaleY(.4)'},{opacity:.8,transform:'scaleY(1)',offset:.25},
+      {opacity:0,transform:'scaleY(1.08)'}
+    ],{duration:reducedMotion.matches?180:360,easing:'ease-out'}));
+    switchCount++;updateCard();return true;
+  }
+  // 太陽系以八大行星、可見矮行星為序;衛星仍可指選,不打斷行星導覽。
+  function switchCandidates(){return BODIES.map((b,i)=>({b,i})).filter(({b})=>{
+    if(MODE==='solar'&&b.mPivot)return false;
+    let o=b.mesh||b.hit;if(!o)return false;
+    for(;o;o=o.parent)if(!o.visible)return false;
+    return true;
+  }).map(({i})=>i)}
+  window.switchBody=function(direction,source='input'){
+    const now=performance.now();if(now<switchUntil||!sysGroup)return false;
+    const list=switchCandidates();if(list.length<2)return false;
+    const d=direction<0?-1:1;
+    let k=list.indexOf(selIdx>=0?selIdx:focusBi);
+    if(k<0)k=d>0?0:list.length-1;else k=(k+d+list.length)%list.length;
+    if(!flyToBody(list[k],d,source))return false;
+    switchUntil=now+SWITCH_COOL_MS;return true;
+  };
+  window.__switchState=()=>({count:switchCount,active:!!bodyFlight,selected:selIdx,
+    direction:cueDir,duration:SWITCH_MS,cooldown:SWITCH_COOL_MS,candidates:switchCandidates()});
   function enterFocus(bi){
     if(cineRAF||tourIdx>=0)return;            // 導覽自己控縮放,不介入
     let z=focusZoomFor(bi);if(!(z>0))return;
@@ -2365,6 +2437,7 @@ const veil=document.getElementById('veil');
     focusZoom=z;sphereScale=z;scaleVel=0;
   }
   window.__exitFocus=function(keepSel){
+    cancelBodyFlight();
     focusZoom=0;focusBi=-1;
     if(!keepSel)selIdx=-1;
     sphereScale=1;scaleVel=0;clearPan();
@@ -2374,6 +2447,7 @@ const veil=document.getElementById('veil');
      若沿用「再選一次=取消選取」的切換語意,第二次 dwell 就會把使用者從靠近檢視丟回全景
      ——這正是 Leo 回報的「標記轉一圈之後彈飛拉遠」。dwell 一律只鎖定,不取消。 */
   window.selectBody=function(bi,fromDwell){
+    cancelBodyFlight();
     if(bi<0){selIdx=-1;focusBi=-1;focusZoom=0;updateCard();return}
     const b=BODIES[bi];
     if(MODE==='stellar'&&b.star){
@@ -2395,7 +2469,7 @@ const veil=document.getElementById('veil');
   window.__bodyList=()=>BODIES.map((b,i)=>({i,en:(b.card&&b.card.en)||''}));
   window.__focusState=()=>({mode:MODE,focusBi,focusZoom:+focusZoom.toFixed(2),scale:+sphereScale.toFixed(2),rig:+(rig?rig.scale.x:0).toFixed(2),sel:selIdx});
   window.resetView=function(){
-    stopTour();
+    cancelBodyFlight();stopTour();palmCoasting=false;
     /* 靠近檢視中:第一下「還原」先退回本層全景(不換尺度層),再按一下才往上一層。
        這樣「飛近 → 退回」是同一顆按鈕的兩段,不會一按就被丟出整個尺度層。 */
     if(focusZoom>0||focusBi>=0){window.__exitFocus(false);hoverIdx=-1;velX=0;velY=BASE_VY;spinX=BASE_TILT;spinY=0;return}
@@ -2426,6 +2500,7 @@ const veil=document.getElementById('veil');
   window.__cineTour=function(opts){
     opts=opts||{};
     const onEnd=opts.onEnd||function(){};
+    cancelBodyFlight();
     if(cineRAF){cancelAnimationFrame(cineRAF);cineRAF=0}
     let phase=0,t0=performance.now(),done=false;
     stopTour();selIdx=-1;hoverIdx=-1;focusBi=-1;focusZoom=0;clearPan();
@@ -2436,9 +2511,9 @@ const veil=document.getElementById('veil');
       cineRAF=requestAnimationFrame(step);
       const t=(performance.now()-t0)/1000;
       if(phase===0){                       // 0-3.2s 開場:飛向土星、放大轉動
-        if(t>0.5&&focusBi<0&&MODE==='solar'){const si=bodyIdxByEn('SATURN');if(si>=0)window.selectBody(si)}
-        sphereScale=Math.min(3.0,1+t*0.7);
-        if(t>3.2){phase=1;selIdx=-1;focusBi=-1;focusZoom=0;updateCard();}
+        if(t>0.5&&focusBi<0&&MODE==='solar'){const si=bodyIdxByEn('SATURN');if(si>=0)flyToBody(si,1,'tour')}
+        if(t>1.8&&MODE==='solar'&&focusBi===bodyIdxByEn('SATURN'))window.switchBody(1,'tour');
+        if(t>3.2){phase=1;cancelBodyFlight();sphereScale=3;selIdx=-1;focusBi=-1;focusZoom=0;updateCard();}
       }else if(phase===1){                 // 3.2-11s 一路捏出去,LOD 自己換層直到本星系群
         sphereScale=Math.max(0.30,sphereScale*0.9865);
         if(MODE==='group'||t>13){phase=2;t0=performance.now();sphereScale=1;scaleVel=0}
@@ -2462,6 +2537,7 @@ const veil=document.getElementById('veil');
   /* ---------- 觸控/滑鼠:單指拖+點按、雙指捏合縮放+平移 ---------- */
   const core=document.querySelector('.core');
   let lastPX=0,lastPY=0,lastPT=0,touchDrag=false,downX=0,downY=0,downT=0;
+  let pointerSwiped=false,pointerSingle=true;
   const ptrs=new Map();
   let pinchD0=0,pinchS0=1,pinchMX=0,pinchMY=0;
   const clPinch=v=>Math.max(0.18,Math.min(zoomCap(),v)); // 上限隨靠近檢視撐開,飛近後還能再捏近
@@ -2469,16 +2545,18 @@ const veil=document.getElementById('veil');
   for(const ev of ['gesturestart','gesturechange','gestureend'])
     document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   core.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    cancelBodyFlight();if(cineStop)cineStop();stopTour();palmCoasting=false;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     try{core.setPointerCapture(e.pointerId)}catch(_){}
     if(ptrs.size===1){
-      touchDrag=true;lastPX=downX=e.clientX;lastPY=downY=e.clientY;lastPT=downT=e.timeStamp;velX=0;velY=0;
+      pointerSwiped=false;pointerSingle=true;touchDrag=true;lastPX=downX=e.clientX;lastPY=downY=e.clientY;lastPT=downT=e.timeStamp;velX=0;velY=0;
     }else if(ptrs.size===2){
       const [a,b]=[...ptrs.values()];
       pinchD0=Math.max(Math.hypot(a.x-b.x,a.y-b.y),1);pinchS0=sphereScale;
       pinchMX=(a.x+b.x)/2;pinchMY=(a.y+b.y)/2;
       setZoomAnchor(window.pickBody(pinchMX,pinchMY));    // 觸控:往兩指中點的天體放大
-      downX=-9999;touchDrag=false;velX=velY=0;stopTour();
+      pointerSingle=false;downX=-9999;touchDrag=false;velX=velY=0;stopTour();
     }
     e.preventDefault()});
   core.addEventListener('pointermove',e=>{
@@ -2495,18 +2573,26 @@ const veil=document.getElementById('veil');
       const dx=e.clientX-lastPX,dy=e.clientY-lastPY;
       const dts=Math.max(0.004,(e.timeStamp-lastPT)/1000);
       lastPX=e.clientX;lastPY=e.clientY;lastPT=e.timeStamp;
+      const totalX=e.clientX-downX,totalY=e.clientY-downY;
+      if(pointerSingle&&!pointerSwiped&&Math.abs(totalX)>=Math.max(28,innerWidth*.045)&&
+         Math.abs(dx)/dts>=innerWidth*.75&&Math.abs(totalX)>Math.abs(totalY)*2.5&&e.timeStamp-downT<=280){
+        pointerSwiped=true;window.switchBody(totalX<0?1:-1,'pointer');velX=velY=0;
+      }
+      if(pointerSwiped){e.preventDefault();return}
       const K=0.006;spinY+=dx*K;spinX+=dy*K;
       velY=velY*0.5+(dx*K/dts)*0.5;velX=velX*0.5+(dy*K/dts)*0.5;
     }
     e.preventDefault()});
   const endPtr=e=>{
+    if(!ptrs.has(e.pointerId))return;
+    if(e.type!=='pointerup'||pointerSwiped)velX=velY=0;
     ptrs.delete(e.pointerId);
     if(ptrs.size===1){
       const [a]=[...ptrs.values()];
       lastPX=a.x;lastPY=a.y;lastPT=e.timeStamp;touchDrag=true;velX=velY=0;
     }else if(ptrs.size===0){
       touchDrag=false;
-      if(e.type==='pointerup'&&downX>-9999&&Math.hypot(e.clientX-downX,e.clientY-downY)<10&&e.timeStamp-downT<450){
+      if(e.type==='pointerup'&&!pointerSwiped&&pointerSingle&&downX>-9999&&Math.hypot(e.clientX-downX,e.clientY-downY)<10&&e.timeStamp-downT<450){
         const hitI=window.pickBody(e.clientX,e.clientY);
         stopTour();
         window.selectBody(hitI);
@@ -2516,7 +2602,12 @@ const veil=document.getElementById('veil');
   };
   core.addEventListener('pointerup',endPtr);
   core.addEventListener('pointercancel',endPtr);
+  document.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();window.switchBody(e.key==='ArrowRight'?1:-1,'keyboard')}
+  });
   core.addEventListener('wheel',e=>{
+    cancelBodyFlight();if(cineStop)cineStop();
     setZoomAnchor(window.pickBody(e.clientX,e.clientY));   // 桌機:滾輪往游標下的天體放大
     sphereScale=clPinch(sphereScale*Math.exp(-e.deltaY*0.0012));e.preventDefault()},{passive:false});
 
@@ -2533,15 +2624,16 @@ const veil=document.getElementById('veil');
     if(!sysGroup){return}
     const dt=(lastT==null)?0.016:Math.min(0.05,Math.max(0.001,(t-lastT)/1000));lastT=t;
     const nowP=performance.now();
+    if(bodyFlight&&(bodyFlight.group!==sysGroup||bodyFlight.bi!==focusBi))cancelBodyFlight();
     // 自動導覽(solar):鎖焦點逐顆飛
     if(MODE==='solar'&&tourIdx>=0){
       velX=velY=0;
       spinX+=(BASE_TILT-spinX)*Math.min(1,2.2*dt);
       if(nowP>tourUntil)tourNext();
     }
-    else if(!dragging&&!touchDrag){
-      const k=Math.exp(-DAMP*dt);
-      const bvy=(MODE==='solar')?BASE_VY:0.02;
+    else if(!dragging&&!touchDrag&&!bodyFlight){
+      const k=Math.exp(-(palmCoasting?4.2:DAMP)*dt);
+      const bvy=palmCoasting?0:((MODE==='solar')?BASE_VY:0.02);
       velY=bvy+(velY-bvy)*k;velX*=k;
       spinY+=velY*dt;spinX+=velX*dt;
     }
@@ -2641,7 +2733,15 @@ const veil=document.getElementById('veil');
       }
       // 幀率無關的平滑:1-e^(-k·dt)。舊式 min(1,3.2·dt) 在低幀率時收斂幀數不足,
       // 遠日天體(冥王星等)會卡在半路貼著鏡頭 → 看起來爆掉。
-      sysGroup.position.lerp(target,1-Math.exp(-(fo?4.0:14.0)*dt));
+      if(bodyFlight&&fo){
+        const f=bodyFlight,p=Math.min(1,(nowP-f.start)/SWITCH_MS),e=1-Math.pow(1-p,3);
+        const settle=reducedMotion.matches?0:(p>.72?Math.sin((p-.72)/.28*Math.PI)*.018:0);
+        cs=Math.exp(Math.log(f.fromScale)+(Math.log(f.toScale)-Math.log(f.fromScale))*e)*(1+settle);
+        // 在縮放後的空間插值,避免先放大再對中把近處天體甩出畫面。
+        sysGroup.position.copy(f.fromPosition).multiplyScalar(1-e).addScaledVector(target,f.toScale*e).divideScalar(cs);
+        scaleVel=0;
+        if(p===1){sysGroup.position.copy(target);cs=sphereScale=f.toScale;bodyFlight=null}
+      }else sysGroup.position.lerp(target,1-Math.exp(-(fo?4.0:14.0)*dt));
     }
     rig.scale.set(cs,cs,cs);
     /* 靠近檢視中:捏合縮小到目標倍率的 0.3 以下 = 明確想退出 → 回本層全景。
@@ -2740,7 +2840,7 @@ function tourNext(){
   document.getElementById('tourBtn').classList.add('tourOn');
   updateCard();
 }
-function startTour(){if(MODE!=='solar')return;selIdx=-1;hoverIdx=-1;tourIdx=-1;tourFocusBi=-1;clearPan();tourNext()}
+function startTour(){if(MODE!=='solar')return;if(window.__cancelSwitch)window.__cancelSwitch();selIdx=-1;hoverIdx=-1;tourIdx=-1;tourFocusBi=-1;clearPan();tourNext()}
 /* ---------- 語言切換(資料共用,只換 label/敘述) ---------- */
 function applyLangStatic(){
   document.getElementById('htmlRoot').setAttribute('lang',LANG==='en'?'en':'zh-TW');
@@ -2763,6 +2863,7 @@ function applyLangStatic(){
   const ts0=document.getElementById('tstamp');if(ts0)ts0.textContent=stampTxt();
   document.getElementById('calSkip').textContent=T('calSkip');
   if(window.__calRelang)window.__calRelang();   // 校正面板開著時換語言,提示文字跟著換
+  if(window.__switchRelang)window.__switchRelang();
   if(window.__tutRelang)window.__tutRelang();   // 手勢教學同理
 }
 function setLang(l){
@@ -2787,7 +2888,7 @@ function stopTour(){
 <script type="module">
 /* ===== MediaPipe HandLandmarker 手勢層 =====
    手勢互動層:
-   1€ 濾波/捏合增量縮放/開掌動量注入/FIST 3D 判斷/130ms release grace/隔空按鈕 dwell
+   1€ 濾波/捏合增量縮放/開掌跟手與快撥切換/FIST 3D 判斷/130ms release grace/隔空按鈕 dwell
    vendor 直接相對路徑共用,不複製 */
 import {FilesetResolver,HandLandmarker} from './vendor/vision_bundle.mjs';
 import {OneEuroFilter} from './vendor/one-euro.js';
@@ -3112,23 +3213,16 @@ function tutDraw(ms){
     tctx.textAlign='left';
     tctx.fillText(note===1?'ROTATE':note===2?'ZOOM':'',8,14);
   }else if(tutStep===2){
-    /* 開掌撥動:張開的手橫掃,掃過後場景帶著動量繼續轉(尾跡表示) */
-    const cyc=3.0, ph=(t%cyc)/cyc;
-    const sw=ph<0.55?ease(ph/0.55):1;
-    const ox=-0.55+sw*1.10, fade=ph<0.55?1:Math.max(0,1-(ph-0.55)/0.45);
-    tctx.save();tctx.translate(cx,cy-S*0.46);tctx.rotate(sw*1.9);tctx.scale(1,0.34);
-    tctx.strokeStyle='rgba(127,220,255,.4)';tctx.lineWidth=1.3;
-    tctx.beginPath();tctx.arc(0,0,S*0.30,0,7);tctx.stroke();
-    tctx.restore();
-    tctx.beginPath();tctx.arc(cx,cy-S*0.46,S*0.075,0,7);tctx.fillStyle='rgba(255,179,71,.5)';tctx.fill();
-    if(fade>0){ // 動量尾跡
-      tctx.strokeStyle='rgba(255,179,71,'+(0.5*fade).toFixed(3)+')';tctx.lineWidth=2;
-      for(let i=1;i<=3;i++){
-        const a=-0.16*i;
-        tctx.beginPath();tctx.moveTo(cx+(ox+a)*S,cy-S*0.46);tctx.lineTo(cx+(ox+a-0.10)*S,cy-S*0.46);tctx.stroke();
-      }
-    }
-    drawHand(POSE.open,ox,0.36,0,S,cx,cy);
+    /* 前半慢移跟手,後半快向左撥,新天體到位後停住(一次只換一顆)。 */
+    const ph=(t%4)/4,fast=ph>=.5;
+    const sw=fast?Math.min(1,(ph-.5)/.12):ease(ph/.5);
+    const ox=fast?.5-sw:Math.sin(sw*Math.PI*2)*.28;
+    const arrival=fast?1-Math.pow(1-Math.min(1,Math.max(0,(ph-.55)/.105)),3):0;
+    const bx=cx+(fast?(1-arrival)*S*.8:ox*S*.5),by=cy-S*.46;
+    tctx.beginPath();tctx.arc(bx,by,S*.10,0,7);tctx.fillStyle=fast?'#ffb347':'rgba(127,220,255,.7)';tctx.fill();
+    drawHand(POSE.open,ox,.36,0,S,cx,cy);
+    tctx.fillStyle='#ffb347';tctx.font='10px "Share Tech Mono",monospace';tctx.textAlign='center';
+    tctx.fillText(fast?T('switchNext'):T('palmSlow'),cx,14);
   }else{
     /* 握拳:張開 → 握起,場景的轉動立刻停住 */
     const cyc=2.8, ph=(t%cyc)/cyc;
@@ -3223,15 +3317,18 @@ btn.addEventListener('click',async()=>{
 
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
+let gestureDriver=null;
 function runLoop(landmarker){
+  if(gestureDriver){gestureDriver.landmarker=landmarker;return}
   const ctx=skel.getContext('2d');
   const mkMotionF=()=>new OneEuroFilter(30,1.0,0.007);
+  const mkPalmF=()=>new OneEuroFilter(30,2.5,8.0,1.0);
   const mkPinchF=()=>new OneEuroFilter(30,1.5,0.25,1.0);
   /* 指尖(食指尖)專用濾波:比一般動作濾波更平滑但不遲鈍。
      mincutoff 1.0→0.55(靜止時抖動砍半),beta 0.007→0.014(快速移動時反而更跟手,補回響應)。
      指向游標是給眼睛看的,1px 抖動都看得見,跟「拿手掌轉星球」的需求不同,所以另設一組。 */
   const mkPointF=()=>new OneEuroFilter(30,0.55,0.014);
-  const fPx=mkMotionF(),fPy=mkMotionF(),fHx=mkMotionF(),fHy=mkMotionF(),fPinch=mkPinchF(),fTx=mkPointF(),fTy=mkPointF();
+  const fPx=mkPalmF(),fPy=mkPalmF(),fHx=mkMotionF(),fHy=mkMotionF(),fPinch=mkPinchF(),fTx=mkPointF(),fTy=mkPointF();
   const FILTERS=[fPx,fPy,fHx,fHy,fPinch,fTx,fTy];
   /* ===== 指向游標 =====
      CUR_DEAD:死區,指尖位移小於此不搬游標(消掉最後一點肉眼可見的抖)
@@ -3265,7 +3362,7 @@ function runLoop(landmarker){
   const K_GRAB=8.0,K_PALM=6.5;
   const SCALE_MIN=0.18,SCALE_MAX=7.0; // 縮到 0.32 以下會觸發跨尺度(遊戲式 LOD)
   const BURST_TO=1.8,RATIO_DEADZONE=0.005,BURST_V=1.2;
-  const RELEASE_GRACE_MS=130,INJECT=0.3,VEL_MAX=9.0;
+  const RELEASE_GRACE_MS=130,VEL_MAX=9.0;
   const POINT_EXT=1.6,POINT_CURL=1.15,DWELL_MS=420;
   /* ===== 指向 vs 捏合互斥(Leo 2026-08-30 實機回報:「手變成手指時還是會連到太陽的縮放」)=====
      根因(合成 landmark 實測):pinch = d(4,8)/d(0,9)。食指往鏡頭方向前伸指東西時,食指尖在
@@ -3282,12 +3379,26 @@ function runLoop(landmarker){
   const EDGE_FADE=0.15,EXIT_SPEED=1.2;
   /* 收手保護:主判定改用手部軸向 + 邊界框方向(classifyMotion,見上方 issue #2 說明)。
      原本的「畫面下半 + 往下移」硬性死區會誤殺畫面下方的合法揮動,現在只當後備:
-     門檻放寬(FADE 0.62→0.74、DEAD 0.78→0.94、冷卻 750→420ms、INTENT 3→2 幀),
+     門檻放寬(FADE 0.62→0.74、DEAD 0.78→0.94);捏合放開後保留 420ms 防誤觸,
      而且判定為 waving 時完全不套用下緣衰減 */
   const RELEASE_COOL_MS=420;
   const BOTTOM_FADE=0.74,BOTTOM_DEAD=0.94;
-  const INTENT_SPEED=1.1,INTENT_FRAMES=2;
-  let releaseCoolUntil=0,intentFrames=0,lastMotion=null;
+  // 速度單位:鏡頭寬/秒;位移:正規化座標。快撥用原始掌心,拖動用 1€。
+  const PALM_DRAG_SPEED=.045,PALM_DRAG_DISTANCE=.009;
+  const SWIPE_SPEED=.75,SWIPE_DISTANCE=.028,SWIPE_WINDOW_MS=180,SWIPE_HORIZ=.78;
+  const PALM_REARM_MS=180,PALM_QUIET_RADIUS=.008,PALM_STILL_SPEED=.04,PALM_JUMP=.18;
+  let releaseCoolUntil=0,lastMotion=null;
+  const palm={active:false,rawX:0,rawY:0,startX:0,startY:0,startAt:0,dir:0,
+    originX:0,originY:0,locked:false,quietAt:null,quietX:0,quietY:0,neutralAt:null,vx:0,vy:0,lastAt:0};
+  function endPalm(coast,now){
+    if(palmTracking){
+      if(coast&&palm.active&&!palm.locked&&now-palm.lastAt<100){velX=cl(palm.vx);velY=cl(palm.vy);palmCoasting=true}
+      else{velX=velY=0}
+      dragging=false;
+    }
+    palmTracking=false;palm.active=false;palm.vx=palm.vy=0;
+    if(palm.neutralAt===null)palm.neutralAt=now;
+  }
   let lastVT=-1,prevNow=null;
   let pinchS=null,prevPinchS=null;
   let grabbing=false,palmTracking=false,fisted=false;
@@ -3306,29 +3417,34 @@ function runLoop(landmarker){
   const cl=v=>Math.max(-VEL_MAX,Math.min(VEL_MAX,v));
   const clS=v=>Math.max(SCALE_MIN,Math.min(window.__zoomCap?window.__zoomCap():SCALE_MAX,v));
   const clearReleaseGrace=()=>{releaseSince=0;releasePeakVel=0};
-  function finishGrabRelease(){
+  function finishGrabRelease(now){
     grabbing=false;dragging=false;
     // 靠近檢視中不加縮放衝量(會蓋過焦點倍率造成彈跳);BURST 本身只增不減,維持「不推遠」
     if(releasePeakVel>BURST_V){sphereScale=Math.max(sphereScale,BURST_TO);if(focusZoom<=0)scaleVel+=4.2;logEv('BURST')}
     else{velY=cl(vEY);velX=cl(vEX)}
-    clearReleaseGrace();releaseCoolUntil=performance.now()+RELEASE_COOL_MS;intentFrames=0;logEv('RELEASE');
+    clearReleaseGrace();releaseCoolUntil=now+RELEASE_COOL_MS;logEv('RELEASE');
   }
   function frame(){
     requestAnimationFrame(frame);
+    const now=performance.now();
+    // 注入先於 video.readyState,沒有模型與鏡頭也能跑同一條完整判定。
+    if(window.__inject&&window.__inject.length){processHands(window.__inject.shift(),now);return}
+    if(!gestureDriver.landmarker)return;
     if(video.readyState<2)return;
     const vt=video.currentTime;
     if(vt===lastVT)return;
     lastVT=vt;
-    const now=performance.now();
-    const dt=(prevNow==null)?1/30:Math.min(0.2,Math.max(1/120,(now-prevNow)/1000));
-    prevNow=now;
     const t0=performance.now();
-    const res=landmarker.detectForVideo(video,now);
+    const res=gestureDriver.landmarker.detectForVideo(video,now);
     inferMs=inferMs*0.8+(performance.now()-t0)*0.2;
     fpsN++;if(now-fpsT>1000){fpsShow=Math.round(fpsN*1000/(now-fpsT));gfps.textContent=fpsShow;fpsN=0;fpsT=now}
-    /* 程式化驗證掛載點:__inject 有資料時用注入的 landmark 走完整條判定(headless 測試用,平常空陣列不影響) */
-    let hands=res.landmarks||[];
-    if(window.__inject&&window.__inject.length)hands=window.__inject.shift();
+    processHands(res.landmarks||[],now);
+  }
+  function processHands(hands,now){
+    const gap=prevNow===null?0:now-prevNow;
+    const dt=prevNow===null?1/30:Math.min(.2,Math.max(1/120,gap/1000));
+    prevNow=now;
+    if(gap>200){endPalm(false,now);HAND.reset();for(const f of FILTERS)f.reset()}
     const GRAB_ON=CAL.on,GRAB_OFF=CAL.off,SCALE_K=CAL.k;
     if(camBox.style.display==='block'){
       if(skel.width!==video.videoWidth){skel.width=video.videoWidth;skel.height=video.videoHeight}
@@ -3344,6 +3460,7 @@ function runLoop(landmarker){
     }
     /* 校正中:只量測,不做任何互動(避免校正的捏合把地球轉飛) */
     if(CAL.running||calBox.classList.contains('on')){
+      endPalm(false,now);
       grabbing=palmTracking=biScaling=false;dragging=false;velX=velY=0;
       pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();
       if(CAL.running){
@@ -3359,6 +3476,7 @@ function runLoop(landmarker){
       return;
     }
     if(hands.length===0){
+      endPalm(true,now);
       if(grabbing){
         if(!releaseSince)releaseSince=now;
         handWasMissing=true;
@@ -3367,7 +3485,7 @@ function runLoop(landmarker){
           gtxt.textContent='GRAB · GRACE';gtxt.className='grab';gpinch.textContent='--';
           return;
         }
-        finishGrabRelease();
+        finishGrabRelease(now);
       }
       grabbing=palmTracking=biScaling=false;dragging=false;
       pinchS=prevPinchS=null;vEX=vEY=0;
@@ -3386,15 +3504,17 @@ function runLoop(landmarker){
       return {pinch:d(4,8)/palm,tipRoot:d(4,8)/Math.max(d(4,5),1e-6),
               hx:(lm[4].x+lm[8].x)/2,hy:(lm[4].y+lm[8].y)/2,
               px:(lm[0].x+lm[5].x+lm[17].x)/3,py:(lm[0].y+lm[5].y+lm[17].y)/3,ext8:d(0,8)/palm,ext12:d(0,12)/palm,
+              extMin:Math.min(d(0,8),d(0,12),d(0,16),d(0,20))/palm,
               extAvg:(d(0,8)+d(0,12)+d(0,16)+d(0,20))/(4*palm),
               tx:lm[8].x,ty:lm[8].y};
     });
     if(hands.length>=2&&hinfo[0].pinch<GRAB_ON&&hinfo[1].pinch<GRAB_ON&&hinfo[0].tipRoot<PINCH_TR_ON&&hinfo[1].tipRoot<PINCH_TR_ON&&hinfo[0].extAvg>1.35&&hinfo[1].extAvg>1.35&&!biScaling){
+      endPalm(false,now);window.__cancelSwitch();palmCoasting=false;
       biScaling=true;grabbing=palmTracking=false;dragging=true;velX=velY=0;
       biDist0=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
       biDistS=biDist0;biScale0=sphereScale;btnHover=null;btnFired=false;logEv('BI-SCALE in');stopTour();
     }else if(biScaling&&(hands.length<2||hinfo[0].pinch>GRAB_OFF||hinfo[1].pinch>GRAB_OFF)){
-      biScaling=false;dragging=false;releaseCoolUntil=now+RELEASE_COOL_MS;intentFrames=0;logEv('BI-SCALE out');
+      biScaling=false;dragging=false;releaseCoolUntil=now+RELEASE_COOL_MS;logEv('BI-SCALE out');
     }
     if(biScaling){
       const bd=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
@@ -3409,6 +3529,7 @@ function runLoop(landmarker){
     const ts=now/1000;
     HAND.update(hands[0],dt);   // 手軸角速度 + 邊界框:揮動/收手判別的原始訊號
     const h=hinfo[0];
+    h.rawPX=h.px;h.rawPY=h.py;
     h.px=fPx.filter(h.px,ts);h.py=fPy.filter(h.py,ts);
     h.hx=fHx.filter(h.hx,ts);h.hy=fHy.filter(h.hy,ts);
     h.tx=fTx.filter(h.tx,ts);h.ty=fTy.filter(h.ty,ts);
@@ -3424,6 +3545,7 @@ function runLoop(landmarker){
     fisted=h.extAvg<(fisted?FIST_OFF:FIST_ON)&&h.pinch<0.7&&h.ext8<1.35&&!pointish;
     const GS=window.__gstate={pinch:+pinchS.toFixed(3),raw:+h.pinch.toFixed(3),ext8:+h.ext8.toFixed(3),ext12:+h.ext12.toFixed(3),tipRoot:+h.tipRoot.toFixed(3),pointish,fisted,grabbing:false,pointing:false,scale:sphereScale,GRAB_ON:+GRAB_ON.toFixed(3),GRAB_OFF:+GRAB_OFF.toFixed(3)}; // 食指伸直=指向姿勢,絕不是拳(否則指向按鈕會被誤判成 FIST)
     if(fisted){
+      endPalm(false,now);velX=velY=0;palmCoasting=true;
       showCur(false);
       if(grabbing){grabbing=false;dragging=false;clearReleaseGrace()}
       palmTracking=false;hoverSince=0;tapDone=false;btnHover=null;btnFired=false;
@@ -3437,12 +3559,13 @@ function runLoop(landmarker){
     /* 只認明確的指向姿勢才中斷抓握;單看 tipRoot 變大會把「快速鬆手甩出去」(BURST)也吃掉 */
     if(grabbing&&pointish&&h.tipRoot>PINCH_TR_OFF){
       grabbing=false;dragging=false;clearReleaseGrace();velX=velY=0;vEX=vEY=0;
-      releaseCoolUntil=now+RELEASE_COOL_MS;intentFrames=0;logEv('GRAB→POINT');
+      releaseCoolUntil=now+RELEASE_COOL_MS;logEv('GRAB→POINT');
     }
     if(!grabbing&&pinchS<GRAB_ON&&h.tipRoot<PINCH_TR_ON&&!pointish){
+      endPalm(false,now);window.__cancelSwitch();palmCoasting=false;
       grabbing=true;palmTracking=false;dragging=true;velX=velY=0;
       lastHX=h.hx;lastHY=h.hy;vEX=vEY=0;
-      grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;intentFrames=0;btnHover=null;btnFired=false;stopTour();
+      grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;btnHover=null;btnFired=false;stopTour();
       /* SNAP-BACK 只在全景狀態有效。靠近檢視中(focusZoom>0)時,使用者剛 dwell 鎖定完就會放鬆手指,
          pinch 快速閉合會被誤判成「甩回全景」→ 瞬間 scale=1 再加負衝量,畫面就是彈飛拉遠。
          另外負衝量會讓縮放衝過頭(彈跳感),改成不加衝量、由縮放彈簧平滑收斂。 */
@@ -3451,7 +3574,7 @@ function runLoop(landmarker){
     }else if(grabbing&&pinchS>GRAB_OFF){
       if(!releaseSince)releaseSince=now;
       releasePeakVel=Math.max(releasePeakVel,pinchVel);
-      if(now-releaseSince>=RELEASE_GRACE_MS)finishGrabRelease();
+      if(now-releaseSince>=RELEASE_GRACE_MS)finishGrabRelease(now);
     }else if(grabbing)clearReleaseGrace();
     GS.grabbing=grabbing;
     let speed=0;
@@ -3475,6 +3598,7 @@ function runLoop(landmarker){
       const pointing=pointish||(h.ext8>POINT_EXT&&h.ext12<POINT_CURL&&pinchS>GRAB_OFF);
       GS.pointing=pointing;
       if(pointing){
+        endPalm(false,now);
         palmTracking=false;vEX=vEY=0;
         const _s=toScreen(h.tx,h.ty),sx=_s[0],sy=_s[1];
         let onBtn=null;
@@ -3528,40 +3652,76 @@ function runLoop(landmarker){
         airBtns.forEach(b=>b.classList.remove('hot'));btnHover=null;btnFired=false;
         if(hoverIdx>=0){hoverIdx=-1;updateCard()}
         hoverSince=0;tapDone=false;
-        // 中立區(半開手也會被追蹤,使用者無法休息):手掌要「明確張開」才算撥動,
-        // 半開/過渡手型=IDLE 不注入,想停手自然停
-        if(h.extAvg<(palmTracking?1.42:1.52)){palmTracking=false;gtxt.textContent='IDLE';gtxt.className='';if(DEBUG)drawDbg(hinfo,0,pinchVel,dt);gscaleEl.textContent=sphereScale.toFixed(2);return}
-        dragging=false;
-        if(!palmTracking){palmTracking=true;lastHX=h.px;lastHY=h.py}
-        else{
-          let dx=-(h.px-lastHX),dy=h.py-lastHY;
-          if(Math.abs(dx)>0.4||Math.abs(dy)>0.4){dx=0;dy=0}
-          lastHX=h.px;lastHY=h.py;
-          const vY=cl(dx*K_PALM/dt),vX=cl(dy*K_PALM*0.6/dt);
-          speed=Math.hypot(vX,vY);
-          const edge=Math.min(h.px,1-h.px,h.py,1-h.py);
-          let w=Math.max(0,Math.min(1,edge/EDGE_FADE));
-          const rdx=-dx,rdy=dy,spN=Math.hypot(rdx,rdy)/dt;
-          if(edge<EDGE_FADE&&spN>EXIT_SPEED&&((h.px<0.5&&rdx<0)||(h.px>0.5&&rdx>0)||(h.py<0.5&&rdy<0)||(h.py>0.5&&rdy>0)))w=0;
-          // 主判定:手軸方向穩定且以橫向為主=刻意揮動;手腕在轉或手軸往下傾+往下移=收手
-          const mo=classifyMotion({rdx,rdy,rot:HAND.rot,axisDown:HAND.axisDown});
-          lastMotion=mo;
-          // 下緣衰減降級為後備:判定是揮動就不套用,畫面下方的合法揮動不再被吃掉
-          if(!mo.waving&&h.py>BOTTOM_FADE)w*=Math.max(0,Math.min(1,(BOTTOM_DEAD-h.py)/(BOTTOM_DEAD-BOTTOM_FADE)));
-          const dropping=mo.retracting;
-          if(dropping)w=0;
-          // 冷卻:放開捏合後的殘留不算撥動;但偵測到明確新意圖(連續數幀夠快、且不是收手)就立刻解除
-          if(now<releaseCoolUntil){
-            if(!dropping&&speed>INTENT_SPEED&&w>0){
-              if(++intentFrames>=INTENT_FRAMES){releaseCoolUntil=0;logEv('COOL-BREAK')}
-              else w=0;
-            }else{intentFrames=0;w=0}
-          }else intentFrames=0;
-          if(speed>0.45&&w>0){ // 速度門檻:慢移=瞄準,不注入動量;「刻意撥動」才帶球
-            velY+=(vY-velY)*INJECT*w;velX+=(vX-velX)*INJECT*w;
-            if(tourIdx>=0)stopTour();
-          }
+        const open=h.extAvg>=(palmTracking?1.42:1.52)&&h.extMin>1.35&&h.pinch>GRAB_OFF&&h.tipRoot>PINCH_TR_OFF;
+        if(!open){
+          endPalm(h.tipRoot>PINCH_TR_ON,now);
+          gtxt.textContent='IDLE';gtxt.className='';gscaleEl.textContent=sphereScale.toFixed(2);return;
         }
+        if(!palmTracking){
+          if(palm.neutralAt!==null&&now-palm.neutralAt>=PALM_REARM_MS)palm.locked=false;
+          palmTracking=true;palm.neutralAt=null;palm.quietAt=null;palm.active=false;
+          palm.rawX=palm.startX=h.rawPX;palm.rawY=palm.startY=h.rawPY;palm.startAt=now;palm.dir=0;
+          // 姿勢轉換時清掉上一種手型的濾波尾巴,不把它當位移。
+          fPx.reset();fPy.reset();h.px=fPx.filter(h.rawPX,ts);h.py=fPy.filter(h.rawPY,ts);
+          lastHX=palm.originX=h.px;lastHY=palm.originY=h.py;
+          velX=velY=0;dragging=true;
+        }else{
+          const rx=-(h.rawPX-palm.rawX),ry=h.rawPY-palm.rawY;
+          palm.rawX=h.rawPX;palm.rawY=h.rawPY;
+          const rawSpeed=Math.hypot(rx,ry)/dt;
+          const dx=-(h.px-lastHX),dy=h.py-lastHY;
+          lastHX=h.px;lastHY=h.py;
+          const mo=classifyMotion({rdx:rx,rdy:ry,rot:HAND.rot,axisDown:HAND.axisDown});lastMotion=mo;
+          const edge=Math.min(h.rawPX,1-h.rawPX,h.rawPY,1-h.rawPY);
+          const exiting=edge<EDGE_FADE&&rawSpeed>EXIT_SPEED&&
+            ((h.rawPX<.5&&rx>0)||(h.rawPX>.5&&rx<0)||(h.rawPY<.5&&ry<0)||(h.rawPY>.5&&ry>0));
+          if(Math.abs(rx)>PALM_JUMP||Math.abs(ry)>PALM_JUMP||mo.retracting||exiting||now<releaseCoolUntil){
+            endPalm(false,now);gtxt.textContent='PALM · REST';return;
+          }
+          // 停手仍可能有數像素抖動;用 180ms 內的小範圍停留重新待命,不要求每幀零速。
+          if(palm.quietAt===null||Math.hypot(h.rawPX-palm.quietX,h.rawPY-palm.quietY)>PALM_QUIET_RADIUS){
+            palm.quietAt=now;palm.quietX=h.rawPX;palm.quietY=h.rawPY;
+          }
+          const resting=now-palm.quietAt>=PALM_REARM_MS;
+          if(rawSpeed<PALM_STILL_SPEED||resting)palm.vx=palm.vy=0;
+          if(resting){
+            palm.locked=false;palm.active=false;palm.startX=h.rawPX;palm.startY=h.rawPY;palm.startAt=now;
+            palm.originX=h.px;palm.originY=h.py;
+          }
+          const dir=Math.sign(rx);
+          if(now-palm.startAt>SWIPE_WINDOW_MS||(dir&&palm.dir&&dir!==palm.dir)){
+            palm.startX=h.rawPX+rx;palm.startY=h.rawPY-ry;palm.startAt=now-dt*1000;
+          }
+          if(dir)palm.dir=dir;
+          const travelX=-(h.rawPX-palm.startX),travelY=h.rawPY-palm.startY;
+          const horizontal=Math.abs(travelX)/(Math.abs(travelX)+Math.abs(travelY)+1e-6);
+          if(!palm.locked&&Math.abs(rx)/dt>=SWIPE_SPEED&&Math.abs(travelX)>=SWIPE_DISTANCE&&
+             horizontal>=SWIPE_HORIZ&&mo.waving){
+            // 即使共用 cooldown 拒絕,也吃掉本次快掃;不能等 cooldown 到期後補跳。
+            palm.locked=true;palm.vx=palm.vy=0;velX=velY=0;
+            const switched=window.switchBody(travelX<0?1:-1,'palm');
+            logEv(switched?'SWITCH '+bodyLabel(selIdx):'SWITCH held');
+          }
+          if(!palm.locked){
+            const travel=Math.hypot(h.px-palm.originX,h.py-palm.originY);
+            if(!palm.active&&rawSpeed>=PALM_DRAG_SPEED&&travel>=PALM_DRAG_DISTANCE){
+              palm.active=true;if(tourIdx>=0)stopTour();if(window.__cineStop)window.__cineStop();window.__cancelSwitch();palmCoasting=false;
+              // 起動幀也補上死區內累積位移,越過門檻即跟手。
+              spinY-=(h.px-palm.originX)*K_PALM;spinX+=(h.py-palm.originY)*K_PALM*.6;
+            }else if(palm.active&&rawSpeed>=PALM_STILL_SPEED){
+              const w=mo.waving?1:Math.min(1,edge/EDGE_FADE)*
+                (h.py>BOTTOM_FADE?Math.max(0,(BOTTOM_DEAD-h.py)/(BOTTOM_DEAD-BOTTOM_FADE)):1);
+              spinY+=dx*K_PALM*w;spinX+=dy*K_PALM*.6*w;
+            }
+            if(palm.active&&rawSpeed>=PALM_STILL_SPEED){
+              const k=1-Math.exp(-18*dt);
+              palm.vy+=(cl(dx*K_PALM/dt)-palm.vy)*k;palm.vx+=(cl(dy*K_PALM*.6/dt)-palm.vx)*k;
+              palm.lastAt=now;
+            }
+          }
+          speed=rawSpeed;
+        }
+        GS.palmTracking=palmTracking;GS.palmActive=palm.active;GS.swipeLocked=palm.locked;
         gtxt.textContent='PALM';gtxt.className='palm';
       }
     }
@@ -3582,8 +3742,21 @@ function runLoop(landmarker){
       'hover '+hoverIdx+' sel '+selIdx+' tour '+tourIdx+'\n'+
       '--- log ---\n'+dbgLog.join('\n');
   }
+  gestureDriver={landmarker};
+  window.__gtest.feed=(hands,now=performance.now())=>{processHands(hands,now);return window.__gtest.state()};
+  window.__gtest.pose=(name='open',x=.5,y=.5,size=.24)=>(POSE[name]||POSE.open).map(p=>({x:x+p[0]*size,y:y+p[1]*size,z:0}));
+  window.__gtest.state=()=>({gesture:window.__gstate,spinX,spinY,velX,velY,dragging,
+    palmActive:palm.active,palmTracking,swipeLocked:palm.locked,grabbing,biScaling,switch:window.__switchState()});
+  window.__gtest.reset=()=>{
+    endPalm(false,performance.now());grabbing=biScaling=fisted=dragging=false;velX=velY=0;palmCoasting=true;
+    palm.locked=false;palm.neutralAt=null;releaseCoolUntil=0;clearReleaseGrace();handWasMissing=false;
+    prevNow=null;pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();for(const f of FILTERS)f.reset();
+    hoverSince=0;tapDone=false;btnHover=null;btnFired=false;showCur(false);
+  };
+  Object.assign(window.__gtest,{swipeThresholds:{PALM_DRAG_SPEED,PALM_DRAG_DISTANCE,SWIPE_SPEED,SWIPE_DISTANCE,SWIPE_WINDOW_MS,SWIPE_HORIZ,PALM_REARM_MS,PALM_QUIET_RADIUS}});
   frame();
 }
+runLoop(null);
 </script>
 </body>
 </html>
