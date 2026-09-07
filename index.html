@@ -2,7 +2,7 @@
 <html lang="zh-TW" id="htmlRoot">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Solar Atlas — Gesture-Controlled Solar System / 太陽系手勢資料庫</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb347'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='4.5' fill='none' stroke='%2300d9ff' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +10,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{background:#000}
-body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#010509 60%,#000 100%);font-family:'Rajdhani','PingFang TC',sans-serif;color:#fff;overflow:hidden;height:100vh}
+body{touch-action:manipulation;min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#010509 60%,#000 100%);font-family:'Rajdhani','PingFang TC',sans-serif;color:#fff;overflow:hidden;height:100vh}
 .hud-title{padding-top:calc(14px + env(safe-area-inset-top));text-align:center;position:relative;z-index:3;pointer-events:none}
 .hud-title .en{font-family:'Michroma';font-size:13px;letter-spacing:5px;color:#fff;text-shadow:0 0 16px rgba(0,217,255,.9)}
 .hud-title .zh{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:#7fdcff;margin-top:6px;opacity:.85;padding:0 16px}
@@ -190,7 +190,11 @@ body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#04101c 0%,#
   color:rgba(127,220,255,.6);line-height:1.5;margin-top:3px}
 @media (max-width:640px){
   /* 手機:按鈕欄已經佔掉右側,只留兩行字,不畫圖 */
-  #scaleRef{width:auto;max-width:58vw;right:8px;bottom:calc(44px + env(safe-area-inset-bottom));padding:6px 8px}
+  /* 手機預設收成一行小籤,點一下展開;不擋畫面(Leo 2026-09-07) */
+  #scaleRef{width:auto;max-width:46vw;right:8px;bottom:calc(44px + env(safe-area-inset-bottom));padding:5px 8px;cursor:pointer}
+  #scaleRef:not(.open) #srMark,#scaleRef:not(.open) #srRatio{display:none}
+  #scaleRef:not(.open) #srTitle{margin-bottom:0}
+  #scaleRef:not(.open) #srName{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #srCv{display:none}
   #srName{font-size:8.5px}#srMark,#srRatio{font-size:7.5px}
 }
@@ -2013,7 +2017,8 @@ const veil=document.getElementById('veil');
     if(inv>=1e6)return '1/'+(inv/1e6).toPrecision(3).replace(/\.?0+$/,'')+(LANG==='en'?' million':' 百萬');
     return '1/'+Math.round(inv).toLocaleString('en-US');
   };
-  const srBox=document.getElementById('scaleRef'),srCv=document.getElementById('srCv'),
+  const srBox=document.getElementById('scaleRef');srBox.addEventListener('click',()=>srBox.classList.toggle('open'));
+  const srCv=document.getElementById('srCv'),
         srTitleEl=document.getElementById('srTitle'),srNameEl=document.getElementById('srName'),
         srMarkEl=document.getElementById('srMark'),srRatioEl=document.getElementById('srRatio');
   const srCtx=srCv.getContext('2d');
