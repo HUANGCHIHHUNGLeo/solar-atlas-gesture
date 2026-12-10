@@ -3366,6 +3366,8 @@ function runLoop(landmarker){
   window.__toScreen=toScreen;
   // GRAB_ON/GRAB_OFF/SCALE_K 改由 CAL 提供(見上方校正說明),每幀取當下值,校正完立即生效
   const TAU_BI=0.036,TAU_VEL=0.025; // 時間常數(秒):雙手縮放與抓握放手速度 EMA,不隨幀率改變(issue #10)
+  const BI_BLEND_MS=180; // 單手↔雙手控制權平滑交接視窗(ms,issue #6)
+  const smoothstep=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x)};
   const K_GRAB=8.0,K_PALM=6.5;
   const SCALE_MIN=0.18,SCALE_MAX=7.0; // 縮到 0.32 以下會觸發跨尺度(遊戲式 LOD)
   const BURST_TO=1.8,RATIO_DEADZONE=0.005,BURST_V=1.2;
@@ -3410,7 +3412,7 @@ function runLoop(landmarker){
   let pinchS=null,prevPinchS=null;
   let grabbing=false,palmTracking=false,fisted=false;
   let lastHX=0,lastHY=0,vEX=0,vEY=0;
-  let biScaling=false,biDist0=0,biScale0=1,biDistS=0;
+  let biScaling=false,biDist0=0,biScale0=1,biDistS=0,biEnterAt=0,biExitAt=-1e9,biCarryVX=0,biCarryVY=0;
   let grabPinch0=0;
   const airBtns=[...document.querySelectorAll('.ab')]; // 點擊接線在主 script;這裡只負責隔空 dwell 觸發(呼叫全域 fireAirBtn)
   let releaseSince=0,releasePeakVel=0,handWasMissing=false;
@@ -3468,7 +3470,7 @@ function runLoop(landmarker){
     /* 校正中:只量測,不做任何互動(避免校正的捏合把地球轉飛) */
     if(CAL.running||calBox.classList.contains('on')){
       endPalm(false,now);
-      grabbing=palmTracking=biScaling=false;dragging=false;velX=velY=0;
+      grabbing=palmTracking=biScaling=false;dragging=false;velX=velY=0;biCarryVX=biCarryVY=0;biExitAt=-1e9;
       pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();
       if(CAL.running){
         if(hands.length){
@@ -3494,7 +3496,7 @@ function runLoop(landmarker){
         }
         finishGrabRelease(now);
       }
-      grabbing=palmTracking=biScaling=false;dragging=false;
+      grabbing=palmTracking=biScaling=false;dragging=false;biCarryVX=biCarryVY=0;biExitAt=-1e9;
       pinchS=prevPinchS=null;vEX=vEY=0;
       if(hoverIdx>=0){hoverIdx=-1;updateCard()}
       hoverSince=0;tapDone=false;btnHover=null;btnFired=false; // 手離開畫面要清 dwell 狀態,否則同一顆按鈕再也按不到
@@ -3516,17 +3518,33 @@ function runLoop(landmarker){
               tx:lm[8].x,ty:lm[8].y};
     });
     if(hands.length>=2&&hinfo[0].pinch<GRAB_ON&&hinfo[1].pinch<GRAB_ON&&hinfo[0].tipRoot<PINCH_TR_ON&&hinfo[1].tipRoot<PINCH_TR_ON&&hinfo[0].extAvg>1.35&&hinfo[1].extAvg>1.35&&!biScaling){
+      // 保留進入前殘餘角速度,在 BI_BLEND_MS 內平滑淡出;同時以當前實際渲染倍率重錨,避免畫面跳動(issue #6)
+      biCarryVX=grabbing?cl(vEX):(palmTracking&&palm.active?cl(palm.vx):velX);
+      biCarryVY=grabbing?cl(vEY):(palmTracking&&palm.active?cl(palm.vy):velY);
       endPalm(false,now);window.__cancelSwitch();palmCoasting=false;
-      biScaling=true;grabbing=palmTracking=false;dragging=true;velX=velY=0;
+      biScaling=true;grabbing=palmTracking=false;dragging=true;velX=velY=0;vEX=vEY=0;
       biDist0=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
-      biDistS=biDist0;biScale0=sphereScale;btnHover=null;btnFired=false;logEv('BI-SCALE in');stopTour();
+      biDistS=biDist0;
+      biScale0=clS(rig?rig.scale.x:sphereScale);sphereScale=biScale0;scaleVel=0;
+      biEnterAt=now;biExitAt=-1e9;
+      btnHover=null;btnFired=false;logEv('BI-SCALE in');stopTour();
     }else if(biScaling&&(hands.length<2||hinfo[0].pinch>GRAB_OFF||hinfo[1].pinch>GRAB_OFF)){
-      biScaling=false;dragging=false;releaseCoolUntil=now+RELEASE_COOL_MS;logEv('BI-SCALE out');
+      // 離開雙手模式:以當前實際倍率重錨、清掉舊單手濾波尾巴,並開啟單手淡入視窗(issue #6)
+      biScaling=false;dragging=false;biCarryVX=biCarryVY=0;biExitAt=now;
+      sphereScale=clS(rig?rig.scale.x:sphereScale);scaleVel=0;
+      releaseCoolUntil=now+RELEASE_COOL_MS;
+      HAND.reset();for(const f of FILTERS)f.reset();
+      pinchS=prevPinchS=null;vEX=vEY=0;lastHX=hinfo[0].hx;lastHY=hinfo[0].hy;
+      logEv('BI-SCALE out');
     }
     if(biScaling){
+      const w=smoothstep((now-biEnterAt)/BI_BLEND_MS);
+      if(w<1){const r=1-w;spinX+=biCarryVX*dt*r;spinY+=biCarryVY*dt*r}
       const bd=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
       biDistS=ema(biDistS,bd,TAU_BI,dt);
-      sphereScale=clS(biScale0*biDistS/Math.max(biDist0,1e-6));
+      const targetScale=clS(biScale0*biDistS/Math.max(biDist0,1e-6));
+      sphereScale=clS(biScale0+(targetScale-biScale0)*w);
+      keepZoomAnchor();
       gpinch.textContent=hinfo[0].pinch.toFixed(2)+'/'+hinfo[1].pinch.toFixed(2);
       showCur(false);gtxt.textContent='BI-SCALE';gtxt.className='grab';
       pinchS=prevPinchS=null;vEX=vEY=0;
@@ -3576,7 +3594,7 @@ function runLoop(landmarker){
       /* SNAP-BACK 只在全景狀態有效。靠近檢視中(focusZoom>0)時,使用者剛 dwell 鎖定完就會放鬆手指,
          pinch 快速閉合會被誤判成「甩回全景」→ 瞬間 scale=1 再加負衝量,畫面就是彈飛拉遠。
          另外負衝量會讓縮放衝過頭(彈跳感),改成不加衝量、由縮放彈簧平滑收斂。 */
-      if(pinchVel<-BURST_V&&sphereScale>1.1&&focusZoom<=0){sphereScale=1.0;scaleVel=0;logEv('SNAP-BACK')}
+      if(now-biExitAt>=BI_BLEND_MS&&pinchVel<-BURST_V&&sphereScale>1.1&&focusZoom<=0){sphereScale=1.0;scaleVel=0;logEv('SNAP-BACK')}
       logEv('GRAB');
     }else if(grabbing&&pinchS>GRAB_OFF){
       if(!releaseSince)releaseSince=now;
@@ -3589,13 +3607,14 @@ function runLoop(landmarker){
       let dx=-(h.hx-lastHX),dy=h.hy-lastHY;
       if(Math.abs(dx)>0.25||Math.abs(dy)>0.25){dx=0;dy=0}
       lastHX=h.hx;lastHY=h.hy;
-      spinY+=dx*K_GRAB;spinX+=dy*K_GRAB;
-      const vY=dx*K_GRAB/dt,vX=dy*K_GRAB/dt;
+      const bw=now-biExitAt<BI_BLEND_MS?smoothstep((now-biExitAt)/BI_BLEND_MS):1;
+      spinY+=dx*K_GRAB*bw;spinX+=dy*K_GRAB*bw;
+      const vY=dx*K_GRAB*bw/dt,vX=dy*K_GRAB*bw/dt;
       vEY=ema(vEY,vY,TAU_VEL,dt);vEX=ema(vEX,vX,TAU_VEL,dt);
       speed=Math.hypot(dx,dy)/dt;
       if(grabPinch0>0.02){
         const dP=pinchS-grabPinch0;
-        if(Math.abs(dP)>=RATIO_DEADZONE){sphereScale=clS(sphereScale*Math.exp(dP*SCALE_K));keepZoomAnchor()}
+        if(Math.abs(dP)>=RATIO_DEADZONE){sphereScale=clS(sphereScale*Math.exp(dP*SCALE_K*bw));keepZoomAnchor()}
         grabPinch0=pinchS;
       }
       showCur(false);gtxt.textContent='GRAB';gtxt.className='grab';
@@ -3756,6 +3775,7 @@ function runLoop(landmarker){
     palmActive:palm.active,palmTracking,swipeLocked:palm.locked,grabbing,biScaling,switch:window.__switchState()});
   window.__gtest.reset=()=>{
     endPalm(false,performance.now());grabbing=biScaling=fisted=dragging=false;velX=velY=0;palmCoasting=true;
+    biEnterAt=0;biExitAt=-1e9;biCarryVX=biCarryVY=0;
     palm.locked=false;palm.neutralAt=null;releaseCoolUntil=0;clearReleaseGrace();handWasMissing=false;
     prevNow=null;pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();for(const f of FILTERS)f.reset();
     hoverSince=0;tapDone=false;btnHover=null;btnFired=false;showCur(false);
