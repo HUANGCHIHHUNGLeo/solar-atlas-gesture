@@ -69,13 +69,29 @@ body{touch-action:manipulation;min-height:100vh;background:radial-gradient(ellip
 #realOrbNote{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:36px;z-index:5;max-width:min(560px,86vw);
   padding:7px 12px;border:1px solid rgba(127,220,255,.32);border-radius:3px;background:rgba(4,12,20,.72);
   color:#9fe9ff;font-size:11px;line-height:1.6;letter-spacing:.03em;text-align:center;pointer-events:none}
-.ab{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#7fdcff;
+.ab{position:relative;overflow:hidden;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#7fdcff;
   background:rgba(0,217,255,.05);border:1px solid rgba(0,217,255,.4);border-radius:3px;
   padding:11px 12px;cursor:pointer;min-width:96px;transition:box-shadow .15s,background .15s,color .15s}
-.ab.hot{background:rgba(0,217,255,.22);color:#fff;box-shadow:0 0 18px rgba(0,217,255,.8),0 0 8px rgba(0,217,255,.6) inset;text-shadow:0 0 8px #00d9ff}
+.ab::before{content:'';position:absolute;inset:0;width:var(--dwell,0%);pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,217,255,.14),rgba(0,217,255,.36));
+  box-shadow:inset 0 -2px 0 rgba(0,217,255,.95);transition:width .05s linear}
+.ab.hot{background:rgba(0,217,255,.14);color:#fff;box-shadow:0 0 18px rgba(0,217,255,.8),0 0 8px rgba(0,217,255,.45) inset;text-shadow:0 0 8px #00d9ff}
 .ab.fire{background:rgba(255,179,71,.35);border-color:#ffb347;color:#fff;box-shadow:0 0 24px rgba(255,179,71,.95)}
+.ab.fire::before{width:100%;background:rgba(255,179,71,.35);box-shadow:inset 0 -2px 0 #ffb347}
 .ab.tourOn{background:rgba(255,179,71,.18);border-color:rgba(255,179,71,.7);color:#ffb347}
 .ab.layerOff{opacity:.45;border-style:dashed}
+/* 隔空按鈕視覺回饋(issue #7):中央上方 HUD 進度條,視線在天體上也能立刻知道正在按哪顆鈕 */
+#airCue{position:absolute;left:50%;top:calc(68px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;
+  min-width:156px;padding:7px 14px 9px;border:1px solid rgba(0,217,255,.5);border-radius:3px;
+  background:rgba(2,10,18,.84);box-shadow:0 0 20px rgba(0,217,255,.28);backdrop-filter:blur(3px);
+  text-align:center;pointer-events:none;opacity:0;transition:opacity .14s,border-color .14s,box-shadow .14s}
+#airCue.on{opacity:1}
+#airCue.fire{border-color:#ffb347;box-shadow:0 0 24px rgba(255,179,71,.6)}
+#airCueName{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:#cfe9f5;white-space:nowrap}
+#airCue.fire #airCueName{color:#ffb347;text-shadow:0 0 10px rgba(255,179,71,.7)}
+#airCueTrack{margin-top:6px;height:3px;border-radius:2px;background:rgba(0,217,255,.18);overflow:hidden}
+#airCueBar{height:100%;width:0%;background:#00d9ff;box-shadow:0 0 8px rgba(0,217,255,.9)}
+#airCue.fire #airCueBar{width:100%!important;background:#ffb347;box-shadow:0 0 10px rgba(255,179,71,.95)}
 
 /* 開場捏合校正:每個人手指長度/相機距離不同,pinch 比值分布也不同 */
 #calBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:none;
@@ -323,6 +339,10 @@ body{touch-action:manipulation;min-height:100vh;background:radial-gradient(ellip
   <button class="ab" data-act="realorb" id="realOrbBtn">距離:可視</button>
   <button class="ab" data-act="up" id="upBtn">星際 ↑</button>
   <button class="ab" data-act="recal" id="recalBtn" style="display:none">重新校正</button>
+</div>
+<div id="airCue" aria-hidden="true">
+  <div id="airCueName"></div>
+  <div id="airCueTrack"><div id="airCueBar"></div></div>
 </div>
 <div id="realOrbNote">軌道距離＝真實線性比例(以海王星對齊外緣)。行星大小仍為誇大，否則會小到看不見也點不到。</div>
 
@@ -3414,7 +3434,49 @@ function runLoop(landmarker){
   let lastHX=0,lastHY=0,vEX=0,vEY=0;
   let biScaling=false,biDist0=0,biScale0=1,biDistS=0,biEnterAt=0,biExitAt=-1e9,biCarryVX=0,biCarryVY=0;
   let grabPinch0=0;
-  const airBtns=[...document.querySelectorAll('.ab')]; // 點擊接線在主 script;這裡只負責隔空 dwell 觸發(呼叫全域 fireAirBtn)
+  const airBtns=[...document.querySelectorAll('.ab')]; // 點擊接線在主 script;這裡只負責隔空 dwell/捏合確認觸發(呼叫全域 fireAirBtn)
+  const airCue=document.getElementById('airCue'),airCueName=document.getElementById('airCueName'),airCueBar=document.getElementById('airCueBar');
+  let airCueTimer=0,airAudioCtx=null;
+  /* 隔空按鈕音效回饋(issue #7):無外掛音檔,純 Web Audio 合成輕微 hover 滴答聲與確認點擊聲 */
+  function airSfx(kind){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      if(!airAudioCtx)airAudioCtx=new AC();
+      if(airAudioCtx.state==='suspended')airAudioCtx.resume().catch(()=>{});
+      const t=airAudioCtx.currentTime,osc=airAudioCtx.createOscillator(),g=airAudioCtx.createGain();
+      osc.type='sine';osc.connect(g);g.connect(airAudioCtx.destination);
+      if(kind==='hover'){
+        osc.frequency.setValueAtTime(660,t);osc.frequency.exponentialRampToValueAtTime(840,t+0.032);
+        g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.035,t+0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.038);
+        osc.start(t);osc.stop(t+0.042);
+      }else{
+        osc.frequency.setValueAtTime(880,t);osc.frequency.setValueAtTime(1320,t+0.038);
+        g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.065,t+0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.095);
+        osc.start(t);osc.stop(t+0.10);
+      }
+    }catch(e){}
+  }
+  function clearAirBtn(keepFireCue){
+    airBtns.forEach(b=>{b.classList.remove('hot');b.style.removeProperty('--dwell')});
+    btnHover=null;btnFired=false;
+    if(!keepFireCue&&airCue&&!airCue.classList.contains('fire')){airCue.classList.remove('on');if(airCueBar)airCueBar.style.width='0%'}
+  }
+  function triggerAirBtn(b,src){
+    btnFired=true;
+    b.style.setProperty('--dwell','100%');
+    fireAirBtn(b);
+    airSfx('fire');
+    b.classList.add('fire');setTimeout(()=>{b.classList.remove('fire');if(btnHover!==b)b.style.removeProperty('--dwell')},350);
+    if(airCue){
+      clearTimeout(airCueTimer);
+      airCueName.textContent=b.textContent;
+      airCue.classList.add('on','fire');
+      airCueTimer=setTimeout(()=>airCue.classList.remove('on','fire'),420);
+    }
+    logEv('BTN '+b.dataset.act+(src?' ('+src+')':''));
+  }
   let releaseSince=0,releasePeakVel=0,handWasMissing=false;
   let hoverSince=0,tapDone=false;
   let fpsN=0,fpsT=performance.now(),inferMs=0,fpsShow=0;
@@ -3490,7 +3552,7 @@ function runLoop(landmarker){
         if(!releaseSince)releaseSince=now;
         handWasMissing=true;
         if(now-releaseSince<RELEASE_GRACE_MS){
-          hoverSince=0;tapDone=false;btnHover=null;btnFired=false;
+          hoverSince=0;tapDone=false;clearAirBtn(false);
           gtxt.textContent='GRAB · GRACE';gtxt.className='grab';gpinch.textContent='--';
           return;
         }
@@ -3499,7 +3561,7 @@ function runLoop(landmarker){
       grabbing=palmTracking=biScaling=false;dragging=false;biCarryVX=biCarryVY=0;biExitAt=-1e9;
       pinchS=prevPinchS=null;vEX=vEY=0;
       if(hoverIdx>=0){hoverIdx=-1;updateCard()}
-      hoverSince=0;tapDone=false;btnHover=null;btnFired=false; // 手離開畫面要清 dwell 狀態,否則同一顆按鈕再也按不到
+      hoverSince=0;tapDone=false;clearAirBtn(false); // 手離開畫面要清 dwell 狀態,否則同一顆按鈕再也按不到
       handWasMissing=false;clearReleaseGrace();HAND.reset();
       showCur(false);
       for(const f of FILTERS)f.reset();
@@ -3527,7 +3589,7 @@ function runLoop(landmarker){
       biDistS=biDist0;
       biScale0=clS(rig?rig.scale.x:sphereScale);sphereScale=biScale0;scaleVel=0;
       biEnterAt=now;biExitAt=-1e9;
-      btnHover=null;btnFired=false;logEv('BI-SCALE in');stopTour();
+      clearAirBtn(false);logEv('BI-SCALE in');stopTour();
     }else if(biScaling&&(hands.length<2||hinfo[0].pinch>GRAB_OFF||hinfo[1].pinch>GRAB_OFF)){
       // 離開雙手模式:以當前實際倍率重錨、清掉舊單手濾波尾巴,並開啟單手淡入視窗(issue #6)
       biScaling=false;dragging=false;biCarryVX=biCarryVY=0;biExitAt=now;
@@ -3573,7 +3635,7 @@ function runLoop(landmarker){
       endPalm(false,now);velX=velY=0;palmCoasting=true;
       showCur(false);
       if(grabbing){grabbing=false;dragging=false;clearReleaseGrace()}
-      palmTracking=false;hoverSince=0;tapDone=false;btnHover=null;btnFired=false;
+      palmTracking=false;hoverSince=0;tapDone=false;clearAirBtn(false);
       gtxt.textContent='FIST · IDLE';gtxt.className='';
       gvel.textContent=Math.hypot(velX,velY).toFixed(2);
       gscaleEl.textContent=sphereScale.toFixed(2);
@@ -3586,11 +3648,23 @@ function runLoop(landmarker){
       grabbing=false;dragging=false;clearReleaseGrace();velX=velY=0;vEX=vEY=0;
       releaseCoolUntil=now+RELEASE_COOL_MS;logEv('GRAB→POINT');
     }
+    /* 隔空按鈕的明確「捏合確認」(issue #7):指向懸停在按鈕上時捏合,立即觸發按鈕而不是進入抓握 */
+    if(!grabbing&&btnHover&&!btnFired&&(now-btnSince)>=60&&pinchS<GRAB_ON&&h.tipRoot<PINCH_TR_ON){
+      const b=btnHover;
+      triggerAirBtn(b,'pinch');
+      clearAirBtn(true);
+      releaseCoolUntil=now+RELEASE_COOL_MS;
+      showCur(false);gtxt.textContent='BTN '+b.dataset.act.toUpperCase();gtxt.className='grab';
+      gvel.textContent=Math.hypot(velX,velY).toFixed(2);
+      gscaleEl.textContent=sphereScale.toFixed(2);
+      if(DEBUG)drawDbg(hinfo,0,pinchVel,dt);
+      return;
+    }
     if(!grabbing&&pinchS<GRAB_ON&&h.tipRoot<PINCH_TR_ON&&!pointish){
       endPalm(false,now);window.__cancelSwitch();palmCoasting=false;
       grabbing=true;palmTracking=false;dragging=true;velX=velY=0;
       lastHX=h.hx;lastHY=h.hy;vEX=vEY=0;
-      grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;btnHover=null;btnFired=false;stopTour();
+      grabPinch0=pinchS;clearReleaseGrace();releaseCoolUntil=0;clearAirBtn(false);stopTour();
       /* SNAP-BACK 只在全景狀態有效。靠近檢視中(focusZoom>0)時,使用者剛 dwell 鎖定完就會放鬆手指,
          pinch 快速閉合會被誤判成「甩回全景」→ 瞬間 scale=1 再加負衝量,畫面就是彈飛拉遠。
          另外負衝量會讓縮放衝過頭(彈跳感),改成不加衝量、由縮放彈簧平滑收斂。 */
@@ -3633,20 +3707,26 @@ function runLoop(landmarker){
           const r=b.getBoundingClientRect();
           if(sx>r.left-14&&sx<r.right+14&&sy>r.top-10&&sy<r.bottom+10){onBtn=b;break}
         }
-        airBtns.forEach(b=>b.classList.toggle('hot',b===onBtn));
+        airBtns.forEach(b=>{const isOn=b===onBtn;b.classList.toggle('hot',isOn);if(!isOn)b.style.removeProperty('--dwell')});
         if(onBtn){
           if(hoverIdx>=0){hoverIdx=-1;updateCard()}
-          if(btnHover!==onBtn){btnHover=onBtn;btnSince=now;btnFired=false}
+          if(btnHover!==onBtn){btnHover=onBtn;btnSince=now;btnFired=false;airSfx('hover')}
+          const btnProg=Math.max(0,Math.min(1,(now-btnSince)/(DWELL_MS+120)));
+          onBtn.style.setProperty('--dwell',(btnProg*100).toFixed(1)+'%');
+          if(airCue&&!btnFired){
+            clearTimeout(airCueTimer);
+            airCue.classList.remove('fire');airCue.classList.add('on');
+            airCueName.textContent=onBtn.textContent;
+            airCueBar.style.width=(btnProg*100).toFixed(1)+'%';
+          }
           if(!btnFired&&now-btnSince>DWELL_MS+120){
-            btnFired=true;fireAirBtn(onBtn);
-            onBtn.classList.add('fire');setTimeout(()=>onBtn.classList.remove('fire'),350);
-            logEv('BTN '+onBtn.dataset.act);
+            triggerAirBtn(onBtn,'dwell');
           }
           {const r=onBtn.getBoundingClientRect();
-           drawCur(r.left+r.width/2,r.top+r.height/2,(now-btnSince)/(DWELL_MS+120),true,btnFired)}
+           drawCur(r.left+r.width/2,r.top+r.height/2,btnProg,true,btnFired)}
           gtxt.textContent='BTN '+onBtn.dataset.act.toUpperCase();gtxt.className='grab';
         }else{
-          btnHover=null;btnFired=false;
+          clearAirBtn(false);
           /* 指選順序:先精確 raycast(指尖真的落在天體上就選它),打空才用螢幕空間吸附。
              反過來會出事——指在火星本體上時,離指尖更近的火衛二會把選取搶走(實測到的迴歸)。 */
           const mag=pickBodyMag(sx,sy,hoverIdx);
@@ -3675,7 +3755,7 @@ function runLoop(landmarker){
         }
       }else{
         showCur(false);
-        airBtns.forEach(b=>b.classList.remove('hot'));btnHover=null;btnFired=false;
+        clearAirBtn(false);
         if(hoverIdx>=0){hoverIdx=-1;updateCard()}
         hoverSince=0;tapDone=false;
         const open=h.extAvg>=(palmTracking?1.42:1.52)&&h.extMin>1.35&&h.pinch>GRAB_OFF&&h.tipRoot>PINCH_TR_OFF;
@@ -3778,7 +3858,7 @@ function runLoop(landmarker){
     biEnterAt=0;biExitAt=-1e9;biCarryVX=biCarryVY=0;
     palm.locked=false;palm.neutralAt=null;releaseCoolUntil=0;clearReleaseGrace();handWasMissing=false;
     prevNow=null;pinchS=prevPinchS=null;vEX=vEY=0;HAND.reset();for(const f of FILTERS)f.reset();
-    hoverSince=0;tapDone=false;btnHover=null;btnFired=false;showCur(false);
+    hoverSince=0;tapDone=false;clearAirBtn(false);showCur(false);
   };
   Object.assign(window.__gtest,{swipeThresholds:{PALM_DRAG_SPEED,PALM_DRAG_DISTANCE,SWIPE_SPEED,SWIPE_DISTANCE,SWIPE_WINDOW_MS,SWIPE_HORIZ,PALM_REARM_MS,PALM_QUIET_RADIUS}});
   frame();
