@@ -2996,6 +2996,8 @@ CAL.load();
    再配上邊界框中心的位移方向(橫向佔比 horizDom / 縱向佔比 vertDom)。
    比原本準在哪:原本只看「在畫面下半 + 往下移」(硬性下緣死區),畫面下方的合法橫向揮動
    會被一起殺掉;現在只要方向穩定且以橫向為主,就算在畫面很低的位置也判為揮動。 */
+const ema=(prev,next,tau,dt)=>prev+(next-prev)*(1-Math.exp(-Math.max(dt,0)/Math.max(tau,1e-6)));
+const TAU_ROT=0.06;                   // 手軸角速度 EMA 時間常數(秒,不隨幀率漂移 — issue #10)
 const ROT_TURN=140,ROT_STABLE=95;     // 度/秒:轉這麼快=手腕在轉;低於 STABLE=朝向穩定
 const AXIS_DOWN=0.10;                 // 手軸越過水平往下傾
 const VERT_DOM=0.55,HORIZ_DOM=0.60;   // 位移的縱/橫向佔比門檻
@@ -3009,7 +3011,7 @@ const HAND={
     let d=0;
     if(this.prevAng!=null){d=ang-this.prevAng;while(d>180)d-=360;while(d<-180)d+=360}
     this.prevAng=ang;
-    this.rot=this.rot*0.6+(Math.abs(d)/Math.max(dt,1e-3))*0.4;   // EMA,單幀誤偵測不會直接翻判定
+    this.rot=ema(this.rot,Math.abs(d)/Math.max(dt,1e-3),TAU_ROT,dt);   // 時間常數 EMA,單幀誤偵測不翻判定且各幀率一致(issue #10)
     this.axisDown=ay/len;
     let x0=1,y0=1,x1=0,y1=0;
     for(const p of lm){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y}
@@ -3027,7 +3029,7 @@ function classifyMotion({rdx,rdy,rot,axisDown}){
   return {horizDom:+horizDom.toFixed(3),vertDom:+vertDom.toFixed(3),rot:+rot.toFixed(1),axisDown:+axisDown.toFixed(3),stable,waving,retracting};
 }
 /* 程式化驗證用的掛載點(headless 測試注入 landmark 走完整條判定,不需要真鏡頭) */
-window.__gtest={CAL,HAND,classifyMotion,CAL_KEY,
+window.__gtest={CAL,HAND,classifyMotion,CAL_KEY,ema,
   thresholds:()=>({GRAB_ON:CAL.on,GRAB_OFF:CAL.off,SCALE_K:CAL.k,custom:CAL.custom})};
 
 /* ---------- 校正面板 ---------- */
@@ -3363,7 +3365,7 @@ function runLoop(landmarker){
   }
   window.__toScreen=toScreen;
   // GRAB_ON/GRAB_OFF/SCALE_K 改由 CAL 提供(見上方校正說明),每幀取當下值,校正完立即生效
-  const SMOOTH=0.6;
+  const TAU_BI=0.036,TAU_VEL=0.025; // 時間常數(秒):雙手縮放與抓握放手速度 EMA,不隨幀率改變(issue #10)
   const K_GRAB=8.0,K_PALM=6.5;
   const SCALE_MIN=0.18,SCALE_MAX=7.0; // 縮到 0.32 以下會觸發跨尺度(遊戲式 LOD)
   const BURST_TO=1.8,RATIO_DEADZONE=0.005,BURST_V=1.2;
@@ -3523,7 +3525,7 @@ function runLoop(landmarker){
     }
     if(biScaling){
       const bd=Math.hypot(hinfo[0].hx-hinfo[1].hx,hinfo[0].hy-hinfo[1].hy);
-      biDistS+=SMOOTH*(bd-biDistS);
+      biDistS=ema(biDistS,bd,TAU_BI,dt);
       sphereScale=clS(biScale0*biDistS/Math.max(biDist0,1e-6));
       gpinch.textContent=hinfo[0].pinch.toFixed(2)+'/'+hinfo[1].pinch.toFixed(2);
       showCur(false);gtxt.textContent='BI-SCALE';gtxt.className='grab';
@@ -3589,7 +3591,7 @@ function runLoop(landmarker){
       lastHX=h.hx;lastHY=h.hy;
       spinY+=dx*K_GRAB;spinX+=dy*K_GRAB;
       const vY=dx*K_GRAB/dt,vX=dy*K_GRAB/dt;
-      vEY=vEY*0.5+vY*0.5;vEX=vEX*0.5+vX*0.5;
+      vEY=ema(vEY,vY,TAU_VEL,dt);vEX=ema(vEX,vX,TAU_VEL,dt);
       speed=Math.hypot(dx,dy)/dt;
       if(grabPinch0>0.02){
         const dP=pinchS-grabPinch0;
